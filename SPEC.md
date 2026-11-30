@@ -50,6 +50,7 @@ pyproject.toml       # setuptools, package data included; deps: fastapi, starlet
 | secret_key | str | HMAC key (ALTCHA, CSRF); site passes its own secret |
 | allowed_domains | tuple[str,...] | lowercase email domains allowed to have accounts; empty = any |
 | privileged_emails | Callable[[str], bool] | e.g. diary admins: exempt from allowed_domains; Google-only (password login, invites, reset, signup refused for them; they never get a password) |
+| google_always | Callable[[str], bool] | (v0.2.0) e.g. added site administrators: Google sign-in ALWAYS allowed (toggle off, outside allowed_domains / hosted domain, exempt account); password, invitations and reset still allowed. Blocked accounts and unverified e-mails refused. `config.google_always_allowed(email)` = privileged or google_always |
 | google_enabled | Callable[[], bool] | per request; when False the Google button is hidden and Google login is refused for NON-privileged emails. Privileged emails can always use `/auth/google` (the diary admin bookmarks it). |
 | google_client_id / google_client_secret | str | empty → Google not available at all (button never shown) |
 | google_hosted_domain | str or "" | if set, non-privileged Google logins require `hd` claim == this |
@@ -184,8 +185,8 @@ sign-up POST — NOT successful logins (a school behind one NAT address). Argon2
 
 ## 10. Sessions
 Package owns session keys `auth_uid`, `auth_ver`, `auth_csrf`, `auth_link`. `Auth.current_account(request, db)` returns the
-Account or None (wrong version, blocked, missing, or non-privileged email whose domain is no longer in a non-empty
-allowed_domains → None and keys cleared). Login = `request.session.clear()` then set
+Account or None (wrong version, blocked, missing, or non-privileged, non-exempt email whose domain is no longer in a
+non-empty allowed_domains → None and keys cleared). Login = `request.session.clear()` then set
 keys (fixation-safe). Site keeps its own SessionMiddleware.
 
 ## 11. Service API (`Auth` instance methods, used by site admin pages)
@@ -194,6 +195,12 @@ keys (fixation-safe). Site keeps its own SessionMiddleware.
   reason keys: invalid_email, domain, privileged. Each new account: status invited, invite token (invite_ttl), mail sent.
   Mail failure does not drop the account: result lists `mail_failed`.
 - `resend_invite(db, account_id) -> bool` (new token, old invalid, mail)
+- (v0.2.0) per-account domain exemption: `Account.domain_exempt` (bool, added to existing databases by
+  `create_tables`). `import_invites(..., allow_any_domain=True)` accepts addresses outside `allowed_domains`; those
+  accounts are created exempt (addresses inside the domains are created normally). Exempt accounts: invitation,
+  reset and password login work and the per-request domain re-check passes; Google sign-in is refused (reason
+  `domain`). `Auth.set_domain_exempt(db, account_id, exempt)` changes it; `Auth.account_domain_ok(account)`. Exempt accounts
+  listed by `google_always` may use Google too.
 - (v0.1.1) both `import_invites` and `resend_invite` take keyword-only mail overrides `mail_template: str | None`,
   `mail_context: dict | None`, `mail_subject_key: str | None` for the invitation mails of THAT call (e.g. the site
   role chosen in the invite form: reader / student wording). `mail_template` is a template stem

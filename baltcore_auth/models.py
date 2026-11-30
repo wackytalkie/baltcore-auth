@@ -47,6 +47,9 @@ class Account(AuthBase):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # v0.2.0: the account may live outside ``allowed_domains`` (invited with ``allow_any_domain``); password only,
+    # Google sign-in refused.
+    domain_exempt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     tokens: Mapped[list["Token"]] = relationship(back_populates="account", cascade="all, delete-orphan",
                                                  passive_deletes=True)

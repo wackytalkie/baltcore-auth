@@ -149,10 +149,13 @@ class Auth:
         """Create the auth_* tables; also adds nullable columns introduced after a database was created."""
         AuthBase.metadata.create_all(engine)
         existing = {c["name"] for c in inspect(engine).get_columns("auth_tokens")}
+        acc_cols = {c["name"] for c in inspect(engine).get_columns("auth_accounts")}
         with engine.begin() as conn:
             for name, ddl in (("password_hash", "VARCHAR(255)"), ("name", "VARCHAR(200)"), ("lang", "VARCHAR(8)")):
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE auth_tokens ADD COLUMN {name} {ddl}"))
+            if "domain_exempt" not in acc_cols:  # v0.2.0
+                conn.execute(text("ALTER TABLE auth_accounts ADD COLUMN domain_exempt BOOLEAN NOT NULL DEFAULT 0"))
 
     @staticmethod
     def i18n_catalogs(languages: tuple[str, ...] = ("fr", "lt", "en")) -> dict[str, dict[str, str]]:
@@ -196,11 +199,24 @@ class Auth:
         account = db.get(Account, uid) if isinstance(uid, int) and not isinstance(uid, bool) else None
         if (account is None or account.blocked or account.status != STATUS_ACTIVE
                 or session.get(SESSION_VER) != account.session_version
-                or not (self.config.is_privileged(account.email) or self.config.domain_allowed(account.email))):
+                or not self.account_domain_ok(account)):
             session.pop(SESSION_UID, None)
             session.pop(SESSION_VER, None)
             return None
         return account
+
+    def account_domain_ok(self, account: Account) -> bool:
+        """Privileged or ``google_always``, inside ``allowed_domains``, or exempt (v0.2.0: invited with
+        ``allow_any_domain``)."""
+        return (self.config.google_always_allowed(account.email) or self.config.domain_allowed(account.email)
+                or bool(account.domain_exempt))
+
+    def set_domain_exempt(self, db: Session, account_id: int, exempt: bool) -> None:
+        """v0.2.0 admin API: allow (or stop allowing) an account outside ``allowed_domains``. Turning it off for an
+        account outside the domains ends its sessions on the next request (per-request re-check)."""
+        account = self._get(db, account_id)
+        account.domain_exempt = bool(exempt)
+        db.commit()
 
     def start_session(self, request: "Request", db: Session, account: Account) -> None:
         """Fixation-safe login: wipe the whole session, then bind it to the account."""
@@ -318,10 +334,14 @@ class Auth:
 
     # ---- admin service API (SPEC §11) — synchronous, called by the site (in a threadpool)
     def import_invites(self, db: Session, text: str, lang: str, *, mail_template: str | None = None,
-                       mail_context: dict | None = None, mail_subject_key: str | None = None) -> ImportResult:
+                       mail_context: dict | None = None, mail_subject_key: str | None = None,
+                       allow_any_domain: bool = False) -> ImportResult:
         """Create invited accounts from "email; name" lines and send each an invitation.
         ``mail_template`` / ``mail_context`` / ``mail_subject_key`` (v0.1.1): wording of THESE invitation mails
-        (e.g. a site role chosen in the invite form), see :func:`baltcore_auth.mail.build`."""
+        (e.g. a site role chosen in the invite form), see :func:`baltcore_auth.mail.build`.
+        ``allow_any_domain`` (v0.2.0): addresses outside ``allowed_domains`` are accepted; those accounts are
+        created with ``domain_exempt`` (password only, Google refused). Addresses inside the domains are created
+        normally (not exempt)."""
         override = self._explicit(mail_template, mail_context, mail_subject_key)
         result = ImportResult()
         lang = self._lang(lang)
@@ -343,13 +363,15 @@ class Auth:
             if self.config.is_privileged(email):
                 result.rejected.append((line_no, raw, REJECT_PRIVILEGED))
                 continue
-            if not self.config.domain_allowed(email):
+            in_domain = self.config.domain_allowed(email)
+            if not in_domain and not allow_any_domain:
                 result.rejected.append((line_no, raw, REJECT_DOMAIN))
                 continue
             if self.get_by_email(db, email) is not None:
                 result.existing.append(email)
                 continue
-            account = Account(email=email, name=name, lang=lang, status=STATUS_INVITED, created_at=self.now())
+            account = Account(email=email, name=name, lang=lang, status=STATUS_INVITED, created_at=self.now(),
+                              domain_exempt=not in_domain)
             db.add(account)
             db.flush()
             created.append(account)
@@ -444,7 +466,8 @@ class Auth:
 
     def _may_use_password(self, account: Account) -> bool:
         return (account.status == STATUS_ACTIVE and not account.blocked
-                and not self.config.is_privileged(account.email) and self.config.domain_allowed(account.email))
+                and not self.config.is_privileged(account.email)
+                and (self.config.domain_allowed(account.email) or bool(account.domain_exempt)))
 
     def authenticate(self, db: Session, email: str, password: str) -> LoginOutcome:
         """Password login after the captcha passed. Generic error for every failure; lock message while locked.
@@ -645,6 +668,9 @@ class Auth:
         if account.blocked:
             db.rollback()
             return None, google.BLOCKED
+        if account.domain_exempt and not self.config.google_always_allowed(account.email):
+            db.rollback()  # v0.2.0: exempt (any-domain) accounts sign in with a password only
+            return None, google.DOMAIN
         account.google_sub = sub
         if account.status != STATUS_ACTIVE:
             if account.status == STATUS_PENDING:

@@ -35,6 +35,7 @@ config = AuthConfig(
     lang_of=request_lang,                          # Request -> "fr" | "lt" | "en"
     allowed_domains=("REDACTED.lt",),                  # () = any domain
     privileged_emails=settings.is_admin_email,     # Google-only, exempt from allowed_domains
+    google_always=is_added_admin,                  # v0.2.0: Google always allowed, password kept
     google_client_id=settings.google_client_id,    # "" = Google not available at all
     google_client_secret=settings.google_client_secret,
     google_enabled=lambda: read_toggle(),          # evaluated on every request
@@ -180,6 +181,10 @@ res = auth.import_invites(db, pasted_text, lang="fr")   # lines "email; name" (;
 res.sent, res.mail_failed        # created invited accounts (mail sent / mail failed; account kept either way)
 res.existing                     # e-mails that already had an account
 res.rejected                     # [(line_no, raw_line, reason)] reason: invalid_email | domain | privileged
+# v0.2.0: accept any domain for THIS import (e.g. parents / readers with personal addresses). Accounts outside
+# allowed_domains are created with domain_exempt=True: password only, Google refused.
+auth.import_invites(db, pasted_text, lang="fr", allow_any_domain=True)
+auth.set_domain_exempt(db, account_id, True)   # change it later
 
 auth.resend_invite(db, account_id) -> bool   # new invite link (old one stops working) + mail
 

@@ -56,7 +56,7 @@ def check_claims(claims: dict, config: AuthConfig) -> tuple[str | None, str | No
         return None, OAUTH_ERROR
     if not truthy(claims.get("email_verified")):
         return None, UNVERIFIED
-    if config.is_privileged(email):
+    if config.google_always_allowed(email):
         return email, None
     if not config.google_enabled():
         return None, GOOGLE_DISABLED

@@ -32,6 +32,9 @@ class AuthConfig:
     mail_from: str = ""
     allowed_domains: tuple[str, ...] = ()
     privileged_emails: Callable[[str], bool] = _never
+    # v0.2.0: e-mails for which Google sign-in is ALWAYS allowed (toggle off, outside the domains, other hosted
+    # domain, exempt account) while password sign-in stays allowed — unlike ``privileged_emails`` (Google only).
+    google_always: Callable[[str], bool] = _never
     google_enabled: Callable[[], bool] = _always
     google_client_id: str = ""
     google_client_secret: str = ""
@@ -92,6 +95,13 @@ class AuthConfig:
 
     def is_privileged(self, email: str) -> bool:
         return bool(email) and bool(self.privileged_emails(email.lower()))
+
+    def google_always_allowed(self, email: str) -> bool:
+        """Privileged (Google only) or ``google_always`` (Google always allowed, password too)."""
+        if not email:
+            return False
+        e = email.lower()
+        return self.is_privileged(e) or bool(self.google_always(e))
 
     def domain_allowed(self, email: str) -> bool:
         if not self.allowed_domains:
