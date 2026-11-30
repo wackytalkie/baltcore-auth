@@ -1,0 +1,41 @@
+{% extends "auth2.html" %}{% import "_m.html" as m with context %}
+{% block card %}
+{% if step == 'form' %}
+<h1>Créer un compte</h1>
+<p class="login-intro">{% if google %}Avec Google, le compte est actif tout de suite. Avec un e-mail, un lien de confirmation vous sera envoyé.{% else %}Un lien de confirmation sera envoyé à votre adresse e-mail.{% endif %}</p>
+{% if google %}<a class="btn signin" href="#">{{ ic.icon('key') }}<span>S'inscrire avec Google</span>{{ ic.icon('arrow-right', 'icon icon-end') }}</a>
+<div class="or-divider">ou avec votre e-mail</div>{% endif %}
+<form class="stack">
+  <div class="fld"><label for="nm">Nom</label><input type="text" id="nm" value="Jonas REDACTED"></div>
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="jonas@example.lt"></div>
+  {{ m.pw('p1', 'Mot de passe') }}
+  <ul class="pw-rules"><li>10 caractères minimum</li><li>Différent de votre adresse e-mail</li><li>Pas un mot de passe trop courant</li></ul>
+  {{ m.pw('p2', 'Confirmer le mot de passe') }}
+  {{ m.captcha('done') }}
+  <button class="btn primary block" type="button">Créer le compte</button>
+</form>
+<p class="notice">Déjà un compte ? <a href="#">Se connecter</a></p>
+{% elif step == 'sent' %}
+<span class="confirm-icon accent">{{ ic.icon('mail') }}</span>
+<h1 style="margin-top:16px">Confirmez votre adresse</h1>
+<p class="login-intro">Si l'adresse <strong>jonas@example.lt</strong> peut être utilisée, un lien de confirmation vient d'y être envoyé. Il est valable 24 heures.</p>
+<p class="hint" style="margin-top:16px">Sans confirmation, le compte est supprimé après 7 jours.</p>
+<a class="back-link" href="#">← Retour à la connexion</a>
+{% elif step == 'done' %}
+<span class="confirm-icon accent">{{ ic.icon('check') }}</span>
+<h1 style="margin-top:16px">Adresse confirmée</h1>
+<p class="login-intro">Votre compte est actif. Vous pouvez maintenant vous connecter.</p>
+<a class="btn primary block" style="margin-top:24px" href="#">Se connecter</a>
+{% elif step == 'login' %}
+<h1>{{ t('login.heading') }}</h1>
+{% if google %}<a class="btn signin" href="#">{{ ic.icon('key') }}<span>{{ t('login.button') }}</span>{{ ic.icon('arrow-right', 'icon icon-end') }}</a>
+<div class="or-divider">ou avec votre e-mail</div>{% endif %}
+<form class="stack">
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" placeholder="vous@exemple.lt"></div>
+  <div class="fld"><div class="label-row"><label for="pw">Mot de passe</label><a href="#">Mot de passe oublié ?</a></div><input type="password" id="pw"></div>
+  {{ m.captcha('idle') }}
+  <button class="btn primary block" type="button">Se connecter</button>
+</form>
+<p class="notice">Pas encore de compte ? <a href="#">Créer un compte</a></p>
+{% endif %}
+{% endblock %}

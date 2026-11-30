@@ -1,0 +1,22 @@
+{#- Full-screen auth layout (login split). Extends the site's base template (config.base_template).
+    Pages override {% block card %}. Site-specific parts are partials the site may override:
+    auth/_brand.html (left panel), auth/_lang.html (language switcher), auth/_footer.html. -#}
+{% extends (auth.base_template if auth.base_template is defined and auth.base_template else "base.html") %}
+{% import "auth/_icons.html" as aic %}
+{% block body_class %}is-login{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ auth.static }}/auth.css">
+<script src="{{ auth.static }}/altcha.js" defer></script>
+{% endblock %}
+{% block layout %}
+<div class="login-split">
+  {% include "auth/_brand.html" %}
+  <div class="login-side">
+    <div class="login-top">{% include "auth/_lang.html" %}</div>
+    <main id="main" class="login-main">
+      <section class="card login-card">{% block card %}{% endblock %}</section>
+    </main>
+    <footer class="site-footer login-footer">{% include "auth/_footer.html" %}</footer>
+  </div>
+</div>
+{% endblock %}

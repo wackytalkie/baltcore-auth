@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_icons.html" as ic %}
+{% import "_ui.html" as ui with context %}
+{% block body_class %}is-login{% endblock %}
+{% block layout %}
+<link rel="stylesheet" href="/mock.css">
+<div class="login-split">
+  <aside class="login-brand">
+    <div class="login-brand-inner">
+      <div class="login-logo"><img src="/static/img/diary-mark.svg" width="40" height="40" alt=""><span>{{ t('app.title') }}</span></div>
+      <p class="login-tagline">{{ t('login.tagline') }}</p>
+      <ul class="login-facts">
+        <li>{{ ic.icon('key') }}<span>Connexion avec votre compte de l'école</span></li>
+        <li>{{ ic.icon('lock') }}<span>{{ t('login.fact_private') }}</span></li>
+        <li>{{ ic.icon('globe') }}<span>{{ t('login.fact_eu') }}</span></li>
+      </ul>
+      <p class="login-student">{{ student_label }}</p>
+    </div>
+  </aside>
+  <div class="login-side">
+    <div class="login-top">{{ ui.lang_switch() }}</div>
+    <main id="main" class="login-main">
+      <section class="card login-card">{% block card %}{% endblock %}</section>
+    </main>
+    <footer class="site-footer login-footer"><div class="footer-row"><a href="/privacy">{{ t('nav.privacy') }}</a><span aria-hidden="true">·</span><span>© 2026 Baltcore</span></div></footer>
+  </div>
+</div>
+{% endblock %}

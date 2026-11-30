@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/static/style.css"></head>
+<body style="margin:0;padding:0;background-color:#F7F8FA;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7F8FA;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" style="max-width:600px;width:100%;"><tr><td style="padding:0 4px 16px 4px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div style="font-size:15px;line-height:20px;font-weight:700;letter-spacing:-0.01em;color:#2346D6;">{{ 'Baltcore' if verify else 'Journal de suivi' }}</div>
+<div style="width:28px;height:3px;line-height:3px;font-size:0;background-color:#E1324A;border-radius:2px;margin-top:8px;">&nbsp;</div>
+</td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid #E3E7EE;border-radius:12px;padding:28px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0E1525;">
+<div style="font-size:20px;font-weight:700;line-height:28px;">{% if verify %}Confirmez votre adresse e-mail{% elif reset %}Réinitialisation du mot de passe{% else %}Votre accès au journal de suivi{% endif %}</div>
+<p style="font-size:15px;line-height:22px;color:#0E1525;margin:12px 0 0;">Bonjour {{ 'Jonas REDACTED' if verify else 'Marie Dupont' }},</p>
+{% if verify %}<p style="font-size:15px;line-height:22px;margin:12px 0 0;">Vous venez de créer un compte sur Baltcore. Cliquez sur le bouton pour confirmer votre adresse. Le lien est valable 24 heures.</p>
+{% elif reset %}<p style="font-size:15px;line-height:22px;margin:12px 0 0;">Une demande de nouveau mot de passe a été faite pour votre compte. Le lien ci-dessous est valable 1 heure et ne fonctionne qu'une fois.</p>
+{% else %}<p style="font-size:15px;line-height:22px;margin:12px 0 0;">L'administrateur vous invite à remplir le journal de suivi du comportement de <strong>REDACTED L. · 4ème</strong>. Cliquez sur le bouton pour créer votre mot de passe. Le lien est valable 7 jours et ne fonctionne qu'une fois.</p>{% endif %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr><td style="background:#2346D6;border-radius:8px;"><a href="#" style="display:inline-block;padding:12px 20px;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;">{% if verify %}Confirmer mon adresse{% elif reset %}Choisir un nouveau mot de passe{% else %}Créer mon mot de passe{% endif %}</a></td></tr></table>
+{% if not verify %}<p style="font-size:13px;line-height:20px;color:#5B6476;margin:0;">Votre identifiant : marie.dupont@REDACTED.lt<br>Adresse du journal : https://diary.REDACTED</p>{% endif %}
+<p style="font-size:13px;line-height:20px;color:#5B6476;margin:16px 0 0;padding-top:16px;border-top:1px solid #E3E7EE;">{% if verify %}Si vous n'avez pas créé de compte, ignorez ce message : il sera supprimé automatiquement.{% elif reset %}Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.{% else %}Si vous ne connaissez pas ce journal, ignorez ce message.{% endif %}</p>
+</td></tr>
+<tr><td style="padding:16px 4px;font-family:Inter,Arial,sans-serif;font-size:12px;color:#8A93A6;">Journal de suivi · diary.REDACTED · © 2026 Baltcore</td></tr>
+</table></td></tr></table></body></html>

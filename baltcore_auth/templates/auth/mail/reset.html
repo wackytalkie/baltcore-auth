@@ -1,0 +1,8 @@
+{% extends "auth/mail/_layout.html" %}
+{% block subject %}{{ t('auth.mail.reset.subject', site_name=site_name) }}{% endblock %}
+{% block preheader %}{{ t('auth.mail.reset.heading') }}{% endblock %}
+{% block heading %}{{ t('auth.mail.reset.heading') }}{% endblock %}
+{% block body %}{{ t('auth.mail.reset.body', site_name=site_name, ttl=ttl_text) }}{% endblock %}
+{% block button %}{{ t('auth.mail.reset.button') }}{% endblock %}
+{% block details %}{% include "auth/mail/_credentials.html" %}{% endblock %}
+{% block footnote %}{{ t('auth.mail.reset.ignore') }}{% endblock %}

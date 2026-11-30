@@ -1,0 +1,25 @@
+{#- Login page. Vars: email (str), error (i18n key|None), locked (bool). -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% from "auth/_captcha.html" import captcha with context %}
+{% block title %}{{ t('auth.login.heading') }}{% endblock %}
+{% block card %}
+{%- set has_error = locked or error %}
+<h1>{{ t('auth.login.heading') }}</h1>
+{%- set intro = t('auth.login.intro') %}
+{% if intro and intro != 'auth.login.intro' %}<p class="login-intro">{{ intro }}</p>{% endif %}
+{% if auth.google_available %}
+<a class="btn signin" href="{{ auth.google_url }}">{{ aic.icon('key') }}<span>{{ t('auth.login.google') }}</span>{{ aic.icon('arrow-right', 'icon icon-end') }}</a>
+<div class="or-divider">{{ t('auth.login.or_email') }}</div>
+{% endif %}
+{% if locked %}<div class="alert danger" role="alert" id="login-error">{{ aic.icon('alert') }}<p><span class="alert-title">{{ t('auth.err.locked_title') }}</span> {{ t('auth.err.locked', minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p></div>
+{% elif error %}<div class="alert danger" role="alert" id="login-error">{{ aic.icon('alert') }}<p>{{ t(error, minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p></div>{% endif %}
+<form class="stack" method="post" action="{{ auth.prefix }}/login" data-altcha-form>
+  <input type="hidden" name="csrf_token" value="{{ auth.csrf_token }}">
+  <div class="fld"><label for="login-email">{{ t('auth.field.email') }}</label><input type="email" id="login-email" name="email" value="{{ email or '' }}" placeholder="{{ t('auth.login.email_placeholder') }}" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required{% if has_error %} aria-describedby="login-error"{% endif %}></div>
+  <div class="fld"><div class="label-row"><label for="login-password">{{ t('auth.field.password') }}</label><a href="{{ auth.forgot_url }}">{{ t('auth.login.forgot_link') }}</a></div><input type="password" id="login-password" name="password" autocomplete="current-password" maxlength="128" required{% if has_error %} aria-invalid="true" aria-describedby="login-error"{% endif %}></div>
+  {{ captcha('login-captcha', invalid=(error == 'auth.err.captcha'), described_by=('login-error' if error == 'auth.err.captcha' else '')) }}
+  <button class="btn primary block" type="submit">{{ t('auth.login.submit') }}</button>
+</form>
+{% include "auth/_login_notice.html" %}
+{% endblock %}

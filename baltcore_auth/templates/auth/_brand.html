@@ -1,0 +1,7 @@
+{#- Left panel of the auth pages. Generic default: site name only. Sites override this file
+    (same name earlier in their Jinja loader) with their logo, tagline and facts. -#}
+<aside class="login-brand">
+  <div class="login-brand-inner">
+    <div class="login-logo"><span>{{ auth.site_name if auth.site_name is defined and auth.site_name else (site_name|default('')) }}</span></div>
+  </div>
+</aside>

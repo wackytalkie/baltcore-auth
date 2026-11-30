@@ -1,0 +1,14 @@
+{#- Access denied (Google login refused, blocked account…). Vars: reason (i18n key "auth.denied.<reason>"). -#}
+{% extends (auth.base_template if auth.base_template is defined and auth.base_template else "base.html") %}
+{% import "auth/_icons.html" as aic %}
+{% block title %}{{ t('auth.denied.title') }}{% endblock %}
+{% block main_class %}main-narrow{% endblock %}
+{% block content %}
+{%- set reason_key = reason if (reason and reason.startswith('auth.')) else 'auth.denied.' ~ (reason or 'oauth_error') %}
+<section class="card status-card">
+  <span class="confirm-icon danger">{{ aic.icon('lock') }}</span>
+  <h1>{{ t('auth.denied.title') }}</h1>
+  <p class="status-text" role="alert">{{ t(reason_key) }}</p>
+  <a class="btn secondary" href="{{ auth.login_url }}">{{ t('auth.denied.home') }}</a>
+</section>
+{% endblock %}

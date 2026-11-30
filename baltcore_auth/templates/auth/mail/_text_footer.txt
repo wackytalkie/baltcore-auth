@@ -1,0 +1,3 @@
+{#- shared plain-text footer -#}
+--
+{{ site_name }} · {{ (base_url or '').split('//')[-1].rstrip('/') }} · {{ t('auth.footer.copyright') }}

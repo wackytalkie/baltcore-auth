@@ -1,0 +1,11 @@
+{#- Sign-up submitted (always the same answer). Vars: email. -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% block title %}{{ t('auth.signup_sent.heading') }}{% endblock %}
+{% block card %}
+<span class="confirm-icon accent">{{ aic.icon('mail') }}</span>
+<h1 class="auth-after-icon">{{ t('auth.signup_sent.heading') }}</h1>
+<p class="login-intro">{{ t('auth.signup_sent.before') }}<strong>{{ email }}</strong>{{ t('auth.signup_sent.after', ttl=(ttl_text if ttl_text is defined and ttl_text else t('auth.ttl.hours_many', n=24))) }}</p>
+<p class="hint auth-gap">{{ t('auth.signup_sent.hint', n=(purge_days if purge_days is defined and purge_days else 7)) }}</p>
+<a class="back-link" href="{{ auth.login_url }}">← {{ t('auth.back_to_login') }}</a>
+{% endblock %}

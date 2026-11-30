@@ -1,0 +1,9 @@
+{#- Footer of the full-screen auth pages. Sites may override. The privacy link is shown when
+    auth.privacy_url is provided. -#}
+<div class="footer-row">
+  {%- if auth.privacy_url is defined and auth.privacy_url %}
+  <a href="{{ auth.privacy_url }}">{{ t('auth.footer.privacy') }}</a>
+  <span aria-hidden="true">·</span>
+  {%- endif %}
+  <span>{{ t('auth.footer.copyright') }}</span>
+</div>

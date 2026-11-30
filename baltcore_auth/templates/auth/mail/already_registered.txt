@@ -1,0 +1,14 @@
+{% if name %}{{ t('auth.mail.hello', name=name) }}{% else %}{{ t('auth.mail.hello_noname') }}{% endif %}
+
+{{ t('auth.mail.already_registered.body', site_name=site_name) }}
+
+{{ t('auth.mail.text_link', label=t('auth.mail.already_registered.button'), link=login_url) }}
+
+{{ t('auth.mail.already_registered.forgot') }}
+{{ t('auth.mail.text_link', label=t('auth.mail.already_registered.forgot_link'), link=forgot_url) }}
+
+{{ t('auth.mail.login_id', email=email) }}
+
+{{ t('auth.mail.already_registered.ignore') }}
+
+{% include "auth/mail/_text_footer.txt" %}

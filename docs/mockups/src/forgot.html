@@ -1,0 +1,19 @@
+{% extends "auth.html" %}{% import "_m.html" as m with context %}
+{% block card %}
+{% if sent %}
+<span class="confirm-icon accent">{{ ic.icon('mail') }}</span>
+<h1 style="margin-top:16px">Vérifiez votre boîte mail</h1>
+<p class="login-intro">Si un compte existe pour <strong>marie.dupont@REDACTED.lt</strong>, un lien vient d'être envoyé. Il est valable 1 heure et ne fonctionne qu'une fois.</p>
+<p class="hint" style="margin-top:16px">Rien reçu après quelques minutes ? Vérifiez les spams ou contactez l'administrateur.</p>
+<a class="back-link" href="#">← Retour à la connexion</a>
+{% else %}
+<h1>Mot de passe oublié</h1>
+<p class="login-intro">Indiquez votre adresse e-mail de l'école. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+<form class="stack">
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="marie.dupont@REDACTED.lt"></div>
+  {{ m.captcha('done') }}
+  <button class="btn primary block" type="button">Envoyer le lien</button>
+</form>
+<a class="back-link" href="#">← Retour à la connexion</a>
+{% endif %}
+{% endblock %}

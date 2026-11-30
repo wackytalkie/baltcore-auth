@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>{% block title %}{% endblock %} · {{ site_title }}</title>{% block head_extra %}{% endblock %}</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block layout %}
+<header class="site-header">{{ site_title }}</header>
+<main id="main" class="{% block main_class %}main{% endblock %}">{% block content %}{% endblock %}</main>
+{% endblock %}
+</body>
+</html>

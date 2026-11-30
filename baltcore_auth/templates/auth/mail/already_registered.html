@@ -1,0 +1,9 @@
+{% extends "auth/mail/_layout.html" %}
+{% block subject %}{{ t('auth.mail.already_registered.subject', site_name=site_name) }}{% endblock %}
+{% block preheader %}{{ t('auth.mail.already_registered.heading') }}{% endblock %}
+{% block heading %}{{ t('auth.mail.already_registered.heading') }}{% endblock %}
+{% block body %}{{ t('auth.mail.already_registered.body', site_name=site_name) }}{% endblock %}
+{% block button_href %}{{ login_url }}{% endblock %}
+{% block button %}{{ t('auth.mail.already_registered.button') }}{% endblock %}
+{% block details %}<p style="font-size:13px;line-height:20px;color:#5B6476;margin:0;">{{ t('auth.mail.already_registered.forgot') }} <a href="{{ forgot_url }}" style="color:#2346D6;text-decoration:underline;">{{ t('auth.mail.already_registered.forgot_link') }}</a><br>{{ t('auth.mail.login_id', email=email) }}</p>{% endblock %}
+{% block footnote %}{{ t('auth.mail.already_registered.ignore') }}{% endblock %}

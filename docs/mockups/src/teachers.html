@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "_icons.html" as ic %}{% import "_ui.html" as ui with context %}
+{% block title %}Enseignants{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/mock.css">
+<div class="page-head"><h1>{{ t('teachers.title') }}</h1></div>
+{% if result %}
+<div class="alert ok import-result" role="status">{{ ic.icon('check') }}<div><p><span class="alert-title">3 invitations envoyées.</span></p>
+<ul><li>Déjà dans la liste : jonas.REDACTED@REDACTED.lt</li><li>Ligne 5 ignorée : « anna.k@gmail.com » n'est pas une adresse @REDACTED.lt</li></ul></div></div>
+{% endif %}
+{% if link %}
+<div class="alert warn" role="status">{{ ic.icon('key') }}<div style="flex:1"><p><span class="alert-title">Nouveau lien pour Jonas REDACTED</span> — valable 7 jours. Il ne sera plus affiché : copiez-le maintenant. L'ancien lien ne fonctionne plus.</p>
+<div class="link-box"><input type="text" readonly value="https://diary.REDACTED/invite/k7Qm2xV9rT4pLw8nZc3bYf6hJd1sAe5u"></div></div></div>
+{% endif %}
+<section class="card settings-section">
+  <header class="section-head"><h2>Inviter des enseignants</h2><p class="section-sub">Collez la liste fournie par l'école : une ligne par enseignant, « e-mail; nom ». Chacun reçoit un e-mail avec un lien personnel, valable 7 jours, pour créer son mot de passe.</p></header>
+  <form class="inline-form" style="align-items:flex-start">
+    <div class="fld grow"><label for="lst">Liste</label>
+<textarea id="lst" rows="4" style="min-height:96px">{% if not result %}marie.dupont@REDACTED.lt; Marie Dupont
+jonas.REDACTED@REDACTED.lt; Jonas REDACTED
+egle.REDACTEDe@REDACTED.lt; Eglė REDACTEDė{% endif %}</textarea>
+<p class="hint">Seules les adresses @REDACTED.lt sont acceptées. Le nom est facultatif.</p></div>
+    <div class="fld"><label for="lg">Langue de l'e-mail</label><select id="lg"><option>Français</option></select></div>
+    <div class="fld-actions"><button class="btn primary" type="button">{{ ic.icon('mail') }}Inviter</button></div>
+  </form>
+</section>
+<div class="table-card card">
+<div class="table-wrap">
+<table class="data teachers">
+<thead><tr><th>Enseignant</th><th>Connexion</th><th>Dernière connexion</th><th class="num">Entrées</th><th>Statut</th><th class="end"><span class="visually-hidden">Actions</span></th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr{% if r.st == 'blocked' %} class="blocked"{% endif %}>
+<td><div class="person"><span class="avatar" aria-hidden="true">{{ ui.initials(r.n, r.e) }}</span><span><span class="person-name">{{ r.n }}</span><span class="person-mail">{{ r.e }}</span></span></div></td>
+<td>{% if r.m == 'g' %}<span class="method">{{ ic.icon('key') }}Google</span>{% elif r.m == 'p' %}<span class="method">{{ ic.icon('lock') }}Mot de passe</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+<td class="tnum nowrap">{{ r.l or '—' }}</td>
+<td class="num">{{ r.c }}</td>
+<td>{% if r.st == 'admin' %}<span class="badge accent">Administrateur</span>{% elif r.st == 'active' %}<span class="badge ok">Actif</span>{% elif r.st == 'invited' %}<span class="badge neutral" title="Lien valable jusqu'au {{ r.x }}">Invité · jusqu'au {{ r.x }}</span>{% elif r.st == 'expired' %}<span class="badge warn">Lien expiré</span>{% else %}<span class="badge rouge">Bloqué</span>{% endif %}</td>
+<td class="end"><div class="row-actions">
+{% if r.st in ('invited','expired') %}<button class="btn secondary sm" type="button" title="Renvoyer l'e-mail d'invitation">Renvoyer</button>{% endif %}
+{% if r.st in ('invited','expired','active') %}<button class="btn secondary sm" type="button" title="Créer un lien à transmettre vous-même">Nouveau lien</button>{% endif %}
+{% if r.st in ('invited','expired','active') %}<button class="btn danger sm" type="button">Bloquer</button>{% endif %}
+{% if r.st == 'blocked' %}<button class="btn secondary sm" type="button">Débloquer</button>{% endif %}
+</div></td></tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

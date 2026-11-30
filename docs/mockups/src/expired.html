@@ -1,0 +1,8 @@
+{% extends "auth.html" %}
+{% block card %}
+<span class="confirm-icon danger">{{ ic.icon('lock') }}</span>
+<h1 style="margin-top:16px">Lien expiré ou déjà utilisé</h1>
+<p class="login-intro">Ce lien n'est plus valable. Demandez un nouveau lien : il vous sera envoyé par e-mail.</p>
+<a class="btn primary block" style="margin-top:24px" href="#">Recevoir un nouveau lien</a>
+<a class="back-link" href="#">← Retour à la connexion</a>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "auth/mail/_layout.html" %}
+{% block subject %}{{ t('auth.mail.invite.subject', site_name=site_name) }}{% endblock %}
+{% block preheader %}{{ t('auth.mail.invite.heading', site_name=site_name) }}{% endblock %}
+{% block heading %}{{ t('auth.mail.invite.heading', site_name=site_name) }}{% endblock %}
+{% block body %}{{ t('auth.mail.invite.body', site_name=site_name, ttl=ttl_text) }}{% endblock %}
+{% block button %}{{ t('auth.mail.invite.button') }}{% endblock %}
+{% block details %}{% include "auth/mail/_credentials.html" %}{% endblock %}
+{% block footnote %}{{ t('auth.mail.invite.ignore', site_name=site_name) }}{% endblock %}

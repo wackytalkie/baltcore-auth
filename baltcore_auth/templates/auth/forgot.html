@@ -1,0 +1,25 @@
+{#- Forgot password. Vars: sent (bool), email (str), error (i18n key|None). -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% from "auth/_captcha.html" import captcha with context %}
+{% block title %}{{ t('auth.forgot.sent_heading') if sent else t('auth.forgot.heading') }}{% endblock %}
+{% block card %}
+{% if sent %}
+<span class="confirm-icon accent">{{ aic.icon('mail') }}</span>
+<h1 class="auth-after-icon">{{ t('auth.forgot.sent_heading') }}</h1>
+<p class="login-intro">{{ t('auth.forgot.sent_before') }}<strong>{{ email }}</strong>{{ t('auth.forgot.sent_after', ttl=(ttl_text if ttl_text is defined and ttl_text else t('auth.ttl.hours_one', n=1))) }}</p>
+<p class="hint auth-gap">{{ t('auth.forgot.sent_hint') }}</p>
+<a class="back-link" href="{{ auth.login_url }}">← {{ t('auth.back_to_login') }}</a>
+{% else %}
+<h1>{{ t('auth.forgot.heading') }}</h1>
+<p class="login-intro">{{ t('auth.forgot.intro') }}</p>
+{% if error %}<div class="alert danger" role="alert" id="forgot-error">{{ aic.icon('alert') }}<p>{{ t(error, minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p></div>{% endif %}
+<form class="stack" method="post" action="{{ auth.forgot_url }}" data-altcha-form>
+  <input type="hidden" name="csrf_token" value="{{ auth.csrf_token }}">
+  <div class="fld"><label for="forgot-email">{{ t('auth.field.email') }}</label><input type="email" id="forgot-email" name="email" value="{{ email or '' }}" placeholder="{{ t('auth.login.email_placeholder') }}" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required{% if error and error != 'auth.err.captcha' %} aria-invalid="true"{% endif %}{% if error %} aria-describedby="forgot-error"{% endif %}></div>
+  {{ captcha('forgot-captcha', invalid=(error == 'auth.err.captcha'), described_by=('forgot-error' if error == 'auth.err.captcha' else '')) }}
+  <button class="btn primary block" type="submit">{{ t('auth.forgot.submit') }}</button>
+</form>
+<a class="back-link" href="{{ auth.login_url }}">← {{ t('auth.back_to_login') }}</a>
+{% endif %}
+{% endblock %}

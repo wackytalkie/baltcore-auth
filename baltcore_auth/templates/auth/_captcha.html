@@ -1,0 +1,17 @@
+{#- ALTCHA widget. Import with context:  {% from "auth/_captcha.html" import captcha with context %}
+    The JS (auth/static/altcha.js) finds every [data-altcha] box, solves the proof-of-work and puts the
+    payload into the hidden input "altcha" of the same box. Texts come from data-attributes (i18n). -#}
+{% import "auth/_icons.html" as aic %}
+{% macro captcha(id='altcha', invalid=False, described_by='') -%}
+<div class="captcha" id="{{ id }}" data-altcha data-challenge-url="{{ auth.challenge_url }}"
+     data-text-idle="{{ t('auth.captcha.idle') }}" data-text-busy="{{ t('auth.captcha.busy') }}"
+     data-text-done="{{ t('auth.captcha.done') }}" data-text-error="{{ t('auth.captcha.error') }}"
+     role="checkbox" aria-checked="false" tabindex="0" aria-labelledby="{{ id }}-text"
+     {%- if invalid %} aria-invalid="true"{% endif %}{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}>
+  <span class="cbox" aria-hidden="true">{{ aic.icon('check') }}</span>
+  <span class="ctext" id="{{ id }}-text">{{ t('auth.captcha.idle') }}</span>
+  <span class="cby">{{ t('auth.captcha.by') }}<br>ALTCHA</span>
+  <span class="visually-hidden" role="status" aria-live="polite" data-altcha-status></span>
+  <input type="hidden" name="altcha" value="">
+</div>
+{%- endmacro %}

@@ -1,0 +1,12 @@
+{% import "_icons.html" as ic %}
+{% macro captcha(state='idle') -%}
+<div class="captcha {{ state }}">
+  <span class="cbox">{% if state == 'done' %}{{ ic.icon('check') }}{% endif %}</span>
+  <span class="ctext">{% if state == 'done' %}Vérifié{% elif state == 'busy' %}Vérification…{% else %}Je ne suis pas un robot{% endif %}</span>
+  <span class="cby">Protection anti-robot<br>ALTCHA</span>
+</div>
+{%- endmacro %}
+{% macro pw(id, label, extra='') -%}
+<div class="fld">{% if extra %}<div class="label-row"><label for="{{ id }}">{{ label }}</label>{{ extra|safe }}</div>{% else %}<label for="{{ id }}">{{ label }}</label>{% endif %}
+<input type="password" id="{{ id }}" value="{{ '••••••••••••' if id != 'x' else '' }}"></div>
+{%- endmacro %}

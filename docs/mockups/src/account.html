@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_icons.html" as ic %}{% import "_m.html" as m with context %}
+{% block title %}Mon compte{% endblock %}
+{% block main_class %}main-narrow{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/mock.css">
+<div class="page-head"><h1>Mon compte</h1></div>
+{% if saved %}<div class="alert ok" role="status">{{ ic.icon('check') }}<p><span class="alert-title">Mot de passe modifié.</span> Vos autres sessions ont été fermées.</p></div>{% endif %}
+<section class="card settings-section">
+  <header class="section-head"><h2>Profil</h2></header>
+  <dl class="acc-grid">
+    <dt>Nom</dt><dd>Marie Dupont</dd>
+    <dt>E-mail</dt><dd>marie.dupont@REDACTED.lt</dd>
+    <dt>Connexion</dt><dd><span class="method">{{ ic.icon('lock') }}E-mail et mot de passe</span></dd>
+  </dl>
+</section>
+<section class="card settings-section">
+  <header class="section-head"><h2>Changer le mot de passe</h2><p class="section-sub">Après le changement, vous restez connecté ici ; vos autres sessions sont fermées.</p></header>
+  <form class="stack-form">
+    {{ m.pw('c0', 'Mot de passe actuel') }}
+    {{ m.pw('c1', 'Nouveau mot de passe') }}
+    <ul class="pw-rules"><li>10 caractères minimum</li><li>Différent de votre adresse e-mail</li><li>Pas un mot de passe trop courant</li></ul>
+    {{ m.pw('c2', 'Confirmer le nouveau mot de passe') }}
+    <div><button class="btn primary" type="button">Enregistrer</button></div>
+  </form>
+</section>
+{% endblock %}

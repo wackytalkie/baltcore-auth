@@ -1,0 +1,3 @@
+{#- Bottom notice of the login card. Default: link to sign-up when open registration is on.
+    Sites may override (e.g. a privacy notice). -#}
+{% if auth.signup_enabled %}<p class="notice">{{ t('auth.login.no_account') }} <a href="{{ auth.signup_url }}">{{ t('auth.login.create_account') }}</a></p>{% endif %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_icons.html" as ic %}
+{% block title %}Paramètres{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/mock.css">
+<div class="page-head"><h1>{{ t('settings.title') }}</h1></div>
+<section class="card settings-section">
+  <header class="section-head"><h2>Connexion des enseignants</h2></header>
+  <div class="toggle-row" style="padding-top:0">
+    <div><div class="tr-title">E-mail et mot de passe <span class="badge ok">Toujours actif</span></div>
+    <div class="tr-text">Comptes créés par invitation depuis la page Enseignants. Protégé par une vérification anti-robot (ALTCHA, sans service tiers) et une limite de tentatives.</div></div>
+    <span class="switch on locked" aria-hidden="true"></span>
+  </div>
+  <div class="toggle-row">
+    <div><div class="tr-title">Connexion avec Google {% if gon %}<span class="badge ok">Activée</span>{% else %}<span class="badge neutral">Désactivée</span>{% endif %}</div>
+    <div class="tr-text">Les enseignants peuvent se connecter avec leur compte Google @REDACTED.lt. Désactivez-la tant que le service informatique de l'école n'a pas autorisé l'application. Votre propre connexion administrateur passe toujours par Google.</div></div>
+    <span class="switch{% if gon %} on{% endif %}" role="switch" aria-checked="{{ 'true' if gon else 'false' }}"></span>
+  </div>
+  <div style="margin-top:8px"><button class="btn primary" type="button">Enregistrer</button></div>
+</section>
+<section class="card settings-section">
+  <header class="section-head"><h2>{{ t('settings.label_h') }}</h2></header>
+  <p class="muted" style="font-size:13px">… sections existantes inchangées (libellé, notifications, derniers envois) …</p>
+</section>
+{% endblock %}

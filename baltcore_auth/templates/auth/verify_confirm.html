@@ -1,0 +1,17 @@
+{#- Confirm a sign-up address: the link is accepted only with the password chosen at sign-up.
+    Vars: who {name, email, initials}, error (i18n key|None), action (url), lock_minutes. -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% block title %}{{ t('auth.verify_confirm.heading') }}{% endblock %}
+{% block card %}
+<h1>{{ t('auth.verify_confirm.heading') }}</h1>
+<p class="login-intro">{{ t('auth.verify_confirm.intro') }}</p>
+{% if who %}<div class="who"><span class="avatar" aria-hidden="true">{{ who.initials }}</span><div>{% if who.name %}<div class="who-name">{{ who.name }}</div><div class="who-mail">{{ who.email }}</div>{% else %}<div class="who-name">{{ who.email }}</div>{% endif %}</div></div>{% endif %}
+{% if error %}<div class="alert danger" role="alert" id="vc-error">{{ aic.icon('alert') }}<p>{{ t(error, minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p></div>{% endif %}
+<form class="stack" method="post" action="{{ action }}">
+  <input type="hidden" name="csrf_token" value="{{ auth.csrf_token }}">
+  {% if who %}<input type="email" class="visually-hidden" name="username" value="{{ who.email }}" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>{% endif %}
+  <div class="fld"><label for="vc-password">{{ t('auth.field.password') }}</label><input type="password" id="vc-password" name="password" autocomplete="current-password" maxlength="128" required{% if error %} aria-invalid="true" aria-describedby="vc-error"{% endif %}></div>
+  <button class="btn primary block" type="submit">{{ t('auth.verify_confirm.submit') }}</button>
+</form>
+{% endblock %}

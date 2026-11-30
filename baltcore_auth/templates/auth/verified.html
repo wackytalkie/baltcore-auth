@@ -1,0 +1,10 @@
+{#- E-mail address confirmed. No page vars. -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% block title %}{{ t('auth.verified.heading') }}{% endblock %}
+{% block card %}
+<span class="confirm-icon accent">{{ aic.icon('check') }}</span>
+<h1 class="auth-after-icon">{{ t('auth.verified.heading') }}</h1>
+<p class="login-intro">{{ t('auth.verified.intro') }}</p>
+<a class="btn primary block auth-cta" href="{{ auth.login_url }}">{{ t('auth.verified.login') }}</a>
+{% endblock %}

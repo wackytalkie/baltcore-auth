@@ -1,0 +1,7 @@
+{% extends "auth/mail/_layout.html" %}
+{% block subject %}{{ t('auth.mail.verify.subject', site_name=site_name) }}{% endblock %}
+{% block preheader %}{{ t('auth.mail.verify.heading') }}{% endblock %}
+{% block heading %}{{ t('auth.mail.verify.heading') }}{% endblock %}
+{% block body %}{{ t('auth.mail.verify.body', site_name=site_name, ttl=ttl_text) }}{% endblock %}
+{% block button %}{{ t('auth.mail.verify.button') }}{% endblock %}
+{% block footnote %}{{ t('auth.mail.verify.ignore') }}{% endblock %}

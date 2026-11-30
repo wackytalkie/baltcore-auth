@@ -1,0 +1,21 @@
+{#- Invalid / expired / used link (any purpose).
+    Vars: wrong_account (bool, optional): another account is logged in — offer to log out, then reopen the link. -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% block title %}{% if wrong_account is defined and wrong_account %}{{ t('auth.link_invalid.other_account_heading') }}{% else %}{{ t('auth.link_invalid.heading') }}{% endif %}{% endblock %}
+{% block card %}
+<span class="confirm-icon danger">{{ aic.icon('lock') }}</span>
+{% if wrong_account is defined and wrong_account %}
+<h1 class="auth-after-icon">{{ t('auth.link_invalid.other_account_heading') }}</h1>
+<p class="login-intro">{{ t('auth.link_invalid.other_account_intro') }}</p>
+<form method="post" action="{{ auth.logout_url }}">
+  <input type="hidden" name="csrf_token" value="{{ auth.csrf_token }}">
+  <button class="btn primary block auth-cta" type="submit">{{ t('auth.link_invalid.logout') }}</button>
+</form>
+{% else %}
+<h1 class="auth-after-icon">{{ t('auth.link_invalid.heading') }}</h1>
+<p class="login-intro">{{ t('auth.link_invalid.intro') }}</p>
+<a class="btn primary block auth-cta" href="{{ auth.forgot_url }}">{{ t('auth.link_invalid.new_link') }}</a>
+{% endif %}
+<a class="back-link" href="{{ auth.login_url }}">← {{ t('auth.back_to_login') }}</a>
+{% endblock %}

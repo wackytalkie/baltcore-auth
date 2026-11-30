@@ -1,0 +1,8 @@
+{#- Password rules list. {% from "auth/_pw_rules.html" import pw_rules with context %} -#}
+{% macro pw_rules(id) -%}
+<ul class="pw-rules" id="{{ id }}">
+  <li>{{ t('auth.pw_rules.min', n=(auth.min_password if auth.min_password is defined and auth.min_password else 10)) }}</li>
+  <li>{{ t('auth.pw_rules.not_email') }}</li>
+  <li>{{ t('auth.pw_rules.not_common') }}</li>
+</ul>
+{%- endmacro %}

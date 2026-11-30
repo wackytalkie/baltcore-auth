@@ -1,0 +1,33 @@
+{#- Open sign-up. Vars: values {name, email}, errors {name|email|password(list)|confirm|captcha: key}. -#}
+{% extends "auth/_auth_layout.html" %}
+{% import "auth/_icons.html" as aic %}
+{% from "auth/_captcha.html" import captcha with context %}
+{% from "auth/_pw_rules.html" import pw_rules with context %}
+{% block title %}{{ t('auth.signup.heading') }}{% endblock %}
+{% block card %}
+{%- set v = values or {} %}
+{%- set errs = errors or {} %}
+{%- set pw_errs = errs.get('password') or [] %}
+{%- if pw_errs is string %}{% set pw_errs = [pw_errs] %}{% endif %}
+<h1>{{ t('auth.signup.heading') }}</h1>
+<p class="login-intro">{{ t('auth.signup.intro_google') if auth.google_available else t('auth.signup.intro') }}</p>
+{% if auth.google_available %}<a class="btn signin" href="{{ auth.google_url }}">{{ aic.icon('key') }}<span>{{ t('auth.signup.google') }}</span>{{ aic.icon('arrow-right', 'icon icon-end') }}</a>
+<div class="or-divider">{{ t('auth.signup.or_email') }}</div>{% endif %}
+{% if errs.get('name') or errs.get('email') or pw_errs or errs.get('confirm') or errs.get('captcha') %}<div class="alert danger" role="alert">{{ aic.icon('alert') }}<div class="alert-body">
+{%- if errs.get('name') %}<p id="su-err-name">{{ t(errs.get('name'), minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p>{% endif %}
+{%- if errs.get('email') %}<p id="su-err-email">{{ t(errs.get('email'), minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p>{% endif %}
+{%- for key in pw_errs %}<p id="su-err-pw-{{ loop.index }}">{{ t(key, n=(auth.min_password if auth.min_password is defined and auth.min_password else 10), max=(auth.max_password if auth.max_password is defined and auth.max_password else 128), minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p>{% endfor %}
+{%- if errs.get('confirm') %}<p id="su-err-confirm">{{ t(errs.get('confirm'), minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p>{% endif %}
+{%- if errs.get('captcha') %}<p id="su-err-captcha">{{ t(errs.get('captcha'), minutes=(lock_minutes if lock_minutes is defined and lock_minutes else 15)) }}</p>{% endif %}</div></div>{% endif %}
+<form class="stack" method="post" action="{{ auth.signup_url }}" data-altcha-form>
+  <input type="hidden" name="csrf_token" value="{{ auth.csrf_token }}">
+  <div class="fld"><label for="su-name">{{ t('auth.field.name') }}</label><input type="text" id="su-name" name="name" value="{{ v.get('name') or '' }}" autocomplete="name" maxlength="100" required{% if errs.get('name') %} aria-invalid="true" aria-describedby="su-err-name"{% endif %}></div>
+  <div class="fld"><label for="su-email">{{ t('auth.field.email') }}</label><input type="email" id="su-email" name="email" value="{{ v.get('email') or '' }}" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required{% if errs.get('email') %} aria-invalid="true" aria-describedby="su-err-email"{% endif %}></div>
+  <div class="fld"><label for="su-password">{{ t('auth.field.password') }}</label><input type="password" id="su-password" name="password" autocomplete="new-password" maxlength="128" required aria-describedby="su-rules{% for k in pw_errs %} su-err-pw-{{ loop.index }}{% endfor %}"{% if pw_errs %} aria-invalid="true"{% endif %}></div>
+  {{ pw_rules('su-rules') }}
+  <div class="fld"><label for="su-confirm">{{ t('auth.field.confirm_password') }}</label><input type="password" id="su-confirm" name="confirm" autocomplete="new-password" maxlength="128" required{% if errs.get('confirm') %} aria-invalid="true" aria-describedby="su-err-confirm"{% endif %}></div>
+  {{ captcha('signup-captcha', invalid=errs.get('captcha'), described_by=('su-err-captcha' if errs.get('captcha') else '')) }}
+  <button class="btn primary block" type="submit">{{ t('auth.signup.submit') }}</button>
+</form>
+<p class="notice">{{ t('auth.signup.have_account') }} <a href="{{ auth.login_url }}">{{ t('auth.signup.login_link') }}</a></p>
+{% endblock %}

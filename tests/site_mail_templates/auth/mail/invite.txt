@@ -1,0 +1,8 @@
+{{ t('auth.mail.hello', name=name) }}
+
+L'administrateur vous invite à remplir le journal de suivi du comportement de {{ student_label }}. Cliquez sur le lien pour créer votre mot de passe. Le lien est valable {{ ttl_text }} et ne fonctionne qu'une fois.
+
+{{ link }}
+
+Votre identifiant : {{ email }}
+Adresse du journal : {{ base_url }}
