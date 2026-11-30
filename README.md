@@ -13,10 +13,10 @@ The binding contract is `SPEC.md`.
 Pin a release tag (tarball of the tag, no PyPI):
 
 ```
-pip install "baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.0.tar.gz"
+pip install "baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.1.tar.gz"
 ```
 
-In `requirements.txt`: `baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.0.tar.gz`.
+In `requirements.txt`: `baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.1.tar.gz`.
 Templates, static files, i18n catalogs and the common-password list are package data (installed with it).
 
 ## 2. Configure
@@ -104,6 +104,20 @@ config = AuthConfig(
 Mail template variables: `site_name, name, link, ttl_text, email, base_url, login_url, forgot_url, t, lang,
 subject` plus the `mail_context()` extras (the package variables win on a name clash).
 
+Per-account wording (v0.1.1) for mails the package sends on its own (e.g. forgot-password of an invited account):
+
+```python
+def mail_override(kind, account):            # kind: invite | reset | verify | already_registered
+    if kind == "invite" and role_of(account.email) == "reader":
+        return {"template": "auth/mail/invite_reader", "context": {}, "subject_key": "site.invite_reader.subject"}
+    return None                              # package / site default mail
+
+config = AuthConfig(..., mail_override=mail_override)
+```
+
+"Mon compte" hooks (v0.1.1): override `auth/_account_top.html` (rendered under the title) and/or
+`auth/_account_extra.html` (between the profile and the password cards) to add site content to the account page.
+
 ## 4. Routes
 
 ```python
@@ -168,6 +182,13 @@ res.existing                     # e-mails that already had an account
 res.rejected                     # [(line_no, raw_line, reason)] reason: invalid_email | domain | privileged
 
 auth.resend_invite(db, account_id) -> bool   # new invite link (old one stops working) + mail
+
+# v0.1.1: role-specific wording for the invitation mails of one call (import or resend):
+auth.import_invites(db, pasted_text, lang="fr",
+                    mail_template="auth/mail/invite_reader",       # .txt + .html in mail_template_dirs
+                    mail_context={"role_label": "Lecteur"},         # extra template variables
+                    mail_subject_key="site.mail.invite_reader.subject")
+auth.resend_invite(db, account_id, mail_template="auth/mail/invite_reader")
 auth.new_link(db, account_id) -> str         # absolute URL shown once: invite (invited) or reset (active), 7 days
                                              # raises NotEligible for privileged / blocked / pending
 auth.block(db, account_id); auth.unblock(db, account_id)   # block ends all sessions and kills all links

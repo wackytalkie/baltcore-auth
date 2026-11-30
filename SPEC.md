@@ -20,7 +20,7 @@ Mockup HTML sources: `docs/mockups/src/` — the real templates must reproduce t
 ## 2. Package layout
 ```
 baltcore_auth/
-  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.1.0"
+  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.1.1"
   config.py          # AuthConfig dataclass
   models.py          # own SQLAlchemy MetaData, tables prefixed auth_
   passwords.py       # argon2id hash/verify/needs_rehash, policy check, common-password list
@@ -75,6 +75,7 @@ pyproject.toml       # setuptools, package data included; deps: fastapi, starlet
 | mail_template_dirs | tuple[str,...] = () | site dirs searched BEFORE the package templates by the mail Jinja env (override `auth/mail/*`) |
 | mail_translator | Callable[[str], Callable[..., str]] or None | lang → site `t` (already falling back to package catalogs); used for mails when set, else package catalogs |
 | mail_context | Callable[[], dict] or None | extra variables merged into every mail context (e.g. `student_label`); package variables win on name clash |
+| mail_override | Callable[[str, Account], dict or None] or None | (v0.1.1) per-account mail wording: called with (kind, account) for every mail to an existing account; returns None (package mail) or `{"template": stem, "context": dict, "subject_key": key}` (see §12). A service call's own override wins. Exceptions in the hook are logged and the default mail is sent |
 
 ## 4. Data model (own `MetaData`; `Auth.create_tables(engine)`; never touches site tables)
 - `auth_accounts`: id, email (unique, lowercase), name, lang, password_hash (nullable), google_sub (nullable, unique),
@@ -154,7 +155,7 @@ Mockup numbers in brackets.
   counts as a failed login (same per-account lockout); while locked → `auth.err.too_many`, HTTP 429.
 - `POST /auth/logout`: session_version++, session cleared.
 - `GET /auth/altcha/challenge` → JSON {algorithm:"SHA-256", challenge, salt, signature, maxnumber}; `Cache-Control: no-store`.
-- `GET /auth/static/...` package static (altcha.js, auth.css).
+- `GET /auth/static/...` package static (altcha.js, auth.css); `HEAD` answers too (same headers, no body; v0.1.1).
 
 ## 7. Password policy
 10–128 chars (count code points), not equal to email or email local part (case-insensitive), not in the bundled
@@ -193,6 +194,12 @@ keys (fixation-safe). Site keeps its own SessionMiddleware.
   reason keys: invalid_email, domain, privileged. Each new account: status invited, invite token (invite_ttl), mail sent.
   Mail failure does not drop the account: result lists `mail_failed`.
 - `resend_invite(db, account_id) -> bool` (new token, old invalid, mail)
+- (v0.1.1) both `import_invites` and `resend_invite` take keyword-only mail overrides `mail_template: str | None`,
+  `mail_context: dict | None`, `mail_subject_key: str | None` for the invitation mails of THAT call (e.g. the site
+  role chosen in the invite form: reader / student wording). `mail_template` is a template stem
+  (`"auth/mail/invite_reader"`, or a bare name resolved under `auth/mail/`; `..` / absolute paths → ValueError)
+  whose `.txt` and `.html` must exist in the mail env (a missing template = mail failed, reported like an SMTP
+  failure). Without them `config.mail_override(kind, account)` decides, else the package mail.
 - `new_link(db, account_id) -> str` absolute URL shown once: invited → invite link (invite_ttl); active → reset
   link with invite_ttl validity (purpose reset). Not for privileged/blocked.
 - `block(db, id)`, `unblock(db, id)` (block also bumps session_version and invalidates all outstanding links)
@@ -209,6 +216,10 @@ button). invite [5], reset, verify [21], already_registered. Language = account.
 Subject lines i18n. Links absolute from base_url.
 Site-overridable: mail env searches `mail_template_dirs` first, texts come from `mail_translator(lang)` when set,
 `mail_context()` adds variables (diary: invite mail exactly as mockup 5 with the student label).
+Overrides (v0.1.1): a mail may be rendered from another template stem with extra variables and its own subject key
+(service-call keywords `mail_template` / `mail_context` / `mail_subject_key`, or the `mail_override` hook). Variable
+precedence: package variables > call/hook `context` > `mail_context()`. The subject is `t(subject_key, site_name=…,
+**string values of the extras)`, default `t("auth.mail.<kind>.subject", site_name=…)`.
 
 ## 13. Tests (pytest, no network)
 Two mini-apps built only from the package's public API: (A) diary-like: invites only, Google on with a toggle,
@@ -243,6 +254,9 @@ signup_url, google_url} plus the page variables below. Error values are i18n key
 - `auth/verified.html`.
 - `auth/account.html` (extends base_template, in-app, block content, main_class main-narrow): account {name, email,
   initials}, methods (set), has_password (bool), saved (bool), errors {current|password(list)|confirm: key}.
+  Site hooks (v0.1.1): `{% include "auth/_account_top.html" %}` under the title and
+  `{% include "auth/_account_extra.html" %}` between the profile card and the password card (both empty in the
+  package; a site overrides them by name to add e.g. its own preferences card; same render context).
 - `auth/denied.html` (in-app status card like diary denied.html): reason key "auth.denied.<reason>".
 - `auth/mail/{invite,reset,verify,already_registered}.html` + `.txt`: vars site_name, name, link, ttl_text, email,
   base_url, login_url, forgot_url, t.

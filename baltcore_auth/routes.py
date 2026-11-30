@@ -465,7 +465,8 @@ def build_router(auth: "Auth", login_page: bool = True) -> APIRouter:
     def altcha_challenge():
         return JSONResponse(auth.new_challenge(), headers={"Cache-Control": "no-store"})
 
-    @router.get(p + "/static/{path:path}", include_in_schema=False)
+    # GET and HEAD (uptime checks, caches and proxies probe assets with HEAD; v0.1.1)
+    @router.api_route(p + "/static/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def static(path: str):
         target = (static_root / path).resolve()
         if not path or not target.is_relative_to(static_root) or not target.is_file():

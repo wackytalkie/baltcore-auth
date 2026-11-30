@@ -1,0 +1,7 @@
+{{ t('auth.mail.hello', name=name) }}
+
+READER INVITE {{ role_label }} for {{ student_label }}.
+
+{{ link }}
+
+Valid {{ ttl_text }}. Login: {{ email }}

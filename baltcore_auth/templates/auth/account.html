@@ -1,5 +1,7 @@
 {#- "Mon compte" (in-app page). Vars: account {name, email, initials}, methods (set), has_password (bool),
-    saved (bool), errors {current|password(list)|confirm: key}. -#}
+    saved (bool), errors {current|password(list)|confirm: key}.
+    Site hooks (v0.1.1, empty by default): auth/_account_top.html (under the title, e.g. a site alert) and
+    auth/_account_extra.html (between the profile and the password card, e.g. site preferences). -#}
 {% extends (auth.base_template if auth.base_template is defined and auth.base_template else "base.html") %}
 {% import "auth/_icons.html" as aic %}
 {% from "auth/_pw_rules.html" import pw_rules with context %}
@@ -11,6 +13,7 @@
 {%- set pw_errs = errs.get('password') or [] %}
 {%- if pw_errs is string %}{% set pw_errs = [pw_errs] %}{% endif %}
 <div class="page-head"><h1>{{ t('auth.account.title') }}</h1></div>
+{% include "auth/_account_top.html" ignore missing %}
 {% if saved %}<div class="alert ok" role="status">{{ aic.icon('check') }}<p><span class="alert-title">{{ t('auth.account.saved_title') }}</span> {{ t('auth.account.saved') }}</p></div>{% endif %}
 <section class="card settings-section">
   <header class="section-head"><h2>{{ t('auth.account.profile') }}</h2></header>
@@ -22,6 +25,7 @@
       {%- if 'google' in methods %}<span class="method">{{ aic.icon('key') }}{{ t('auth.account.method_google') }}</span>{% endif %}</dd>
   </dl>
 </section>
+{% include "auth/_account_extra.html" ignore missing %}
 {% if has_password %}
 <section class="card settings-section">
   <header class="section-head"><h2>{{ t('auth.account.change_heading') }}</h2><p class="section-sub">{{ t('auth.account.change_sub') }}</p></header>

@@ -250,23 +250,49 @@ class Auth:
 
     # ---- mails
     def _deliver(self, kind: str, email: str, name: str, lang: str, link: str = "",
-                 ttl: timedelta | None = None) -> bool:
+                 ttl: timedelta | None = None, override: dict | None = None) -> bool:
         """Build and send one mail; never raises (failure is logged and reported as False)."""
+        ov = override or {}
         try:
-            msg = mail.build(self.config, kind, email, name, lang, link, ttl)
+            msg = mail.build(self.config, kind, email, name, lang, link, ttl, template=ov.get("template"),
+                             context=ov.get("context"), subject_key=ov.get("subject_key"))
             self.config.send_mail(msg)
         except Exception:
             log.warning("auth mail %s to %s failed", kind, email, exc_info=True)
             return False
         return True
 
+    def _mail_override(self, kind: str, account: Account, explicit: dict | None) -> dict | None:
+        """The call's own override, else ``config.mail_override(kind, account)`` (v0.1.1)."""
+        if explicit:
+            return explicit
+        hook = self.config.mail_override
+        if hook is None:
+            return None
+        try:
+            return hook(kind, account) or None
+        except Exception:
+            log.warning("mail_override hook failed for %s mail to %s", kind, account.email, exc_info=True)
+            return None
+
+    @staticmethod
+    def _explicit(mail_template: str | None, mail_context: dict | None, mail_subject_key: str | None
+                  ) -> dict | None:
+        if not (mail_template or mail_context or mail_subject_key):
+            return None
+        if mail_template:
+            mail._template_stem(mail_template, "invite")  # validate early (ValueError for a bad name)
+        return {"template": mail_template, "context": dict(mail_context or {}), "subject_key": mail_subject_key}
+
     def _send(self, kind: str, account: Account, link: str = "", ttl: timedelta | None = None,
               defer: "list[Callable[[], bool]] | None" = None, name: str | None = None,
-              lang: str | None = None) -> bool:
+              lang: str | None = None, override: dict | None = None) -> bool:
         """Send now, or (``defer`` given) queue the send for after the HTTP response.
-        ``name`` / ``lang`` override the account's (verify mails use those of THAT sign-up)."""
+        ``name`` / ``lang`` override the account's (verify mails use those of THAT sign-up); ``override`` =
+        {template, context, subject_key} of the service call (else the config hook decides)."""
         args = (kind, account.email, account.name if name is None else name,
-                account.lang if lang is None else lang, link, ttl)
+                account.lang if lang is None else lang, link, ttl,
+                self._mail_override(kind, account, override))
         if defer is not None:
             defer.append(lambda: self._deliver(*args))
             return True
@@ -282,16 +308,21 @@ class Auth:
         return self.config.url(f"{self.config.prefix}/{purpose}/{raw}")
 
     def _invite(self, db: Session, account: Account, ttl: timedelta, invalidate_previous: bool = True,
-                defer=None) -> bool:
+                defer=None, override: dict | None = None) -> bool:
         raw = tokens.create(db, account, PURPOSE_INVITE, ttl, self.now(), invalidate_previous)
         db.commit()
-        return self._send("invite", account, self._link(PURPOSE_INVITE, raw), ttl, defer)
+        return self._send("invite", account, self._link(PURPOSE_INVITE, raw), ttl, defer, override=override)
 
     def _lang(self, lang: str | None) -> str:
         return lang if lang in self.config.languages else self.config.default_lang
 
     # ---- admin service API (SPEC §11) — synchronous, called by the site (in a threadpool)
-    def import_invites(self, db: Session, text: str, lang: str) -> ImportResult:
+    def import_invites(self, db: Session, text: str, lang: str, *, mail_template: str | None = None,
+                       mail_context: dict | None = None, mail_subject_key: str | None = None) -> ImportResult:
+        """Create invited accounts from "email; name" lines and send each an invitation.
+        ``mail_template`` / ``mail_context`` / ``mail_subject_key`` (v0.1.1): wording of THESE invitation mails
+        (e.g. a site role chosen in the invite form), see :func:`baltcore_auth.mail.build`."""
+        override = self._explicit(mail_template, mail_context, mail_subject_key)
         result = ImportResult()
         lang = self._lang(lang)
         seen: set[str] = set()
@@ -324,18 +355,21 @@ class Auth:
             created.append(account)
         db.commit()
         for account in created:
-            if self._invite(db, account, self.config.invite_ttl):
+            if self._invite(db, account, self.config.invite_ttl, override=override):
                 result.sent.append(account)
             else:
                 result.mail_failed.append(account)
         return result
 
-    def resend_invite(self, db: Session, account_id: int) -> bool:
-        """New invitation (old links stop working) + mail. False if not an invited account or mail failed."""
+    def resend_invite(self, db: Session, account_id: int, *, mail_template: str | None = None,
+                      mail_context: dict | None = None, mail_subject_key: str | None = None) -> bool:
+        """New invitation (old links stop working) + mail. False if not an invited account or mail failed.
+        Mail overrides as in :meth:`import_invites` (v0.1.1)."""
+        override = self._explicit(mail_template, mail_context, mail_subject_key)
         account = self._get(db, account_id)
         if account.status != STATUS_INVITED or account.blocked or self.config.is_privileged(account.email):
             return False
-        return self._invite(db, account, self.config.invite_ttl)
+        return self._invite(db, account, self.config.invite_ttl, override=override)
 
     def new_link(self, db: Session, account_id: int) -> str:
         """Absolute one-time URL for the admin to hand over: invite link (invited) or reset link (active),

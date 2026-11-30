@@ -100,11 +100,35 @@ def _one_line(text: str) -> str:
     return " ".join(str(text).split())
 
 
+def _template_stem(template: str | None, kind: str) -> str:
+    """Template name without extension: the override (``auth/mail/invite_reader`` or ``invite_reader``)
+    or ``auth/mail/<kind>``."""
+    if not template:
+        return f"auth/mail/{kind}"
+    stem = str(template).strip()
+    for ext in (".html", ".txt"):
+        if stem.endswith(ext):
+            stem = stem[: -len(ext)]
+    if "/" not in stem:
+        stem = f"auth/mail/{stem}"
+    if not stem or ".." in stem.split("/") or stem.startswith("/"):
+        raise ValueError(f"invalid mail template {template!r}")
+    return stem
+
+
 def build(config: AuthConfig, kind: str, to: str, name: str, lang: str, link: str = "",
-          ttl: timedelta | None = None) -> EmailMessage:
-    """Build one message (plain text + HTML alternative) in ``lang``."""
+          ttl: timedelta | None = None, template: str | None = None, context: dict | None = None,
+          subject_key: str | None = None) -> EmailMessage:
+    """Build one message (plain text + HTML alternative) in ``lang``.
+
+    v0.1.1 overrides (e.g. role-specific invitations): ``template`` = another template stem rendered instead of
+    ``auth/mail/<kind>`` (``.txt`` + ``.html`` must exist in the mail env); ``context`` = extra variables
+    (above ``config.mail_context()``, below the package's own variables); ``subject_key`` = i18n key of the
+    subject (formatted with ``site_name`` and the string values of ``context``)."""
     if kind not in KINDS:
         raise ValueError(f"unknown mail kind {kind!r}")
+    stem = _template_stem(template, kind)
+    extra = dict(context or {})
     if lang not in config.languages:
         lang = config.default_lang
     t = config.mail_translator(lang) if config.mail_translator else translator(lang, config.default_lang)
@@ -122,13 +146,18 @@ def build(config: AuthConfig, kind: str, to: str, name: str, lang: str, link: st
         "t": t,
         "lang": lang,
     }
-    if config.mail_context is not None:  # site extras; the package's own variables keep precedence
-        ctx = {**(config.mail_context() or {}), **ctx}
-    subject = _one_line(t(f"auth.mail.{kind}.subject", site_name=config.site_name))
+    site_extra = (config.mail_context() or {}) if config.mail_context is not None else {}
+    # site extras, then the call's extras; the package's own variables keep precedence
+    ctx = {**site_extra, **extra, **ctx}
+    if subject_key:
+        fmt = {k: v for k, v in {**site_extra, **extra}.items() if isinstance(v, (str, int))}
+        subject = _one_line(t(subject_key, **{**fmt, "site_name": config.site_name}))
+    else:
+        subject = _one_line(t(f"auth.mail.{kind}.subject", site_name=config.site_name))
     ctx["subject"] = subject
     env = _env(tuple(config.mail_template_dirs))
-    text = env.get_template(f"auth/mail/{kind}.txt").render(ctx)
-    html = env.get_template(f"auth/mail/{kind}.html").render(ctx)
+    text = env.get_template(f"{stem}.txt").render(ctx)
+    html = env.get_template(f"{stem}.html").render(ctx)
 
     msg = EmailMessage()
     msg["Subject"] = subject

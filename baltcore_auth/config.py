@@ -64,6 +64,10 @@ class AuthConfig:
     mail_template_dirs: tuple[str, ...] = ()
     mail_translator: Callable[[str], Callable[..., str]] | None = None
     mail_context: Callable[[], dict] | None = None
+    # Per-account mail override (v0.1.1): (kind, account) -> None or {"template": "auth/mail/invite_reader",
+    # "context": {...}, "subject_key": "..."}; used for every mail sent to an existing account unless the
+    # service call passes its own override (import_invites / resend_invite ``mail_template=...``).
+    mail_override: Callable[[str, "Account"], dict | None] | None = None
 
     def __post_init__(self) -> None:
         if not self.secret_key:
