@@ -38,8 +38,8 @@ from baltcore_auth import models as models_mod
 TESTS_DIR = Path(__file__).resolve().parent
 SITE_TEMPLATES = TESTS_DIR / "site_templates"
 SECRET = "test-secret-key-0123456789"
-ADMIN = "boss@gmail.com"
-DOMAIN = "REDACTED.lt"
+ADMIN = "privileged@example.org"
+DOMAIN = "school.example"
 GOOD_PW = "Tr0mbone-Velvet-42"
 OTHER_PW = "Glacier-Pepper-77x"
 BASE_URL = "http://testserver"
@@ -174,12 +174,12 @@ def build_site(tmp_path: Path, kind: str, **overrides) -> Site:
 
     if kind == "A":
         config = AuthConfig(
-            site_name="Journal de suivi",
+            site_name="Demo diary",
             base_url=BASE_URL,
             secret_key=SECRET,
             send_mail=outbox.send,
             render=render,
-            mail_from="Journal de suivi <noreply@REDACTED>",
+            mail_from="Demo diary <noreply@example.org>",
             allowed_domains=(DOMAIN,),
             privileged_emails=lambda e: e == ADMIN,
             google_enabled=lambda: toggles["google"],
@@ -202,7 +202,7 @@ def build_site(tmp_path: Path, kind: str, **overrides) -> Site:
             secret_key=SECRET,
             send_mail=outbox.send,
             render=render,
-            mail_from="Baltcore <noreply@REDACTED>",
+            mail_from="Baltcore <noreply@example.org>",
             signup_enabled=True,
             lang_of=lang_from_cookie,
             login_path="/login",
@@ -309,7 +309,7 @@ def password_login(client: TestClient, email: str, password: str):
 
 
 def add_account(site: Site, email: str, password: str | None = GOOD_PW, status: str = "active",
-                name: str = "Marie Dupont", lang: str = "fr", google_sub: str | None = None,
+                name: str = "Alex Martin", lang: str = "fr", google_sub: str | None = None,
                 blocked: bool = False) -> int:
     from baltcore_auth import passwords
 
@@ -326,7 +326,7 @@ def claims_for(email: str, /, **overrides) -> dict:
     domain = email.split("@", 1)[1]
     claims = {"iss": "https://accounts.google.com", "sub": "sub-" + email, "email": email,
               "email_verified": True, "name": email.split("@")[0].replace(".", " ").title()}
-    if domain != "gmail.com":
+    if domain != "example.org":
         claims["hd"] = domain
     claims.update(overrides)
     return {k: v for k, v in claims.items() if v is not None}

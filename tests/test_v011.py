@@ -13,7 +13,7 @@ from baltcore_auth import Auth, mail
 from .conftest import (GOOD_PW, SITE_TEMPLATES, add_account, lang_from_cookie, mail_html, mail_link, mail_text,
                        merged_catalogs, password_login, post_form)
 
-T = "ruta.v@REDACTED.lt"
+T = "jordan.petit@school.example"
 SITE_MAIL_DIR = str(Path(__file__).resolve().parent / "site_mail_templates")
 HOOK_DIR = Path(__file__).resolve().parent / "site_hook_templates"
 
@@ -34,7 +34,7 @@ def site_translator(lang: str):
 
 def reader_site(make_site, **kw):
     return make_site("A", mail_template_dirs=(SITE_MAIL_DIR,), mail_translator=site_translator,
-                     mail_context=lambda: {"student_label": "REDACTED L.", "role_label": "SITE DEFAULT"}, **kw)
+                     mail_context=lambda: {"student_label": "Alex Martin", "role_label": "SITE DEFAULT"}, **kw)
 
 
 # --------------------------------------------------------------------------- HEAD on static
@@ -64,16 +64,16 @@ def test_static_head_missing_and_traversal(site_a):
 def test_import_invites_with_mail_override(make_site):
     site = reader_site(make_site)
     with site.db() as db:
-        res = site.auth.import_invites(db, f"{T}; Rūta V.", "fr", mail_template="auth/mail/invite_reader",
+        res = site.auth.import_invites(db, f"{T}; Jordan Petit", "fr", mail_template="auth/mail/invite_reader",
                                        mail_context={"role_label": "Lecteur"},
                                        mail_subject_key="site.invite_reader.subject")
     assert [a.email for a in res.sent] == [T] and not res.mail_failed
     msg = site.outbox.last(T)
-    assert msg["Subject"] == "Lecture du Journal de suivi — Lecteur"
+    assert msg["Subject"] == "Lecture du Demo diary — Lecteur"
     text, html = mail_text(msg), mail_html(msg)
-    assert "READER INVITE Lecteur for REDACTED L." in text      # call context beats mail_context()
+    assert "READER INVITE Lecteur for Alex Martin" in text      # call context beats mail_context()
     assert "<strong>Lecteur</strong>" in html
-    assert "Bonjour Rūta V." in text and "valable" not in text and "Valid 7 jours" in text
+    assert "Bonjour Jordan Petit" in text and "valable" not in text and "Valid 7 jours" in text
     # the one-time link is the package's own and works
     assert site.client().get(mail_link(msg, "invite")).status_code == 200
 
@@ -103,7 +103,7 @@ def test_import_without_override_is_unchanged(make_site):
     with site.db() as db:
         site.auth.import_invites(db, T, "fr")
     msg = site.outbox.last(T)
-    assert msg["Subject"] == mail.translator("fr")("auth.mail.invite.subject", site_name="Journal de suivi")
+    assert msg["Subject"] == mail.translator("fr")("auth.mail.invite.subject", site_name="Demo diary")
     assert "READER INVITE" not in mail_text(msg)
 
 
@@ -134,7 +134,7 @@ def test_resend_invite_with_override(make_site):
                                        mail_context={"role_label": "Lecteur"},
                                        mail_subject_key="site.invite_reader.subject")
     msg = site.outbox.last(T)
-    assert msg["Subject"] == "Lecture du Journal de suivi — Lecteur"
+    assert msg["Subject"] == "Lecture du Demo diary — Lecteur"
     assert "READER INVITE Lecteur" in mail_text(msg)
     c = site.client()
     assert c.get(first).status_code == 410                 # old link invalidated as before
@@ -167,7 +167,7 @@ def test_mail_override_hook_used_for_forgot_of_invited(make_site):
     assert "READER INVITE HOOK" in mail_text(site.outbox.last(T))
     post_form(site.client(), "/auth/forgot", {"email": T}, captcha=True)   # invited → invite mail again
     msg = site.outbox.last(T)
-    assert msg["Subject"] == "Lecture du Journal de suivi — HOOK" and len(site.outbox.to(T)) == 2
+    assert msg["Subject"] == "Lecture du Demo diary — HOOK" and len(site.outbox.to(T)) == 2
     assert ("invite", T) in calls
 
 
@@ -178,9 +178,9 @@ def test_explicit_override_beats_hook_and_hook_none_keeps_default(make_site):
     with site.db() as db:
         site.auth.import_invites(db, T, "fr", mail_template="auth/mail/invite_reader",
                                  mail_context={"role_label": "CALL"})
-        site.auth.import_invites(db, "other@REDACTED.lt", "fr")
+        site.auth.import_invites(db, "other@school.example", "fr")
     assert "READER INVITE CALL" in mail_text(site.outbox.last(T))
-    assert "READER INVITE" not in mail_text(site.outbox.last("other@REDACTED.lt"))
+    assert "READER INVITE" not in mail_text(site.outbox.last("other@school.example"))
 
 
 def test_hook_for_reset_and_failing_hook(make_site):

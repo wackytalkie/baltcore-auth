@@ -4,7 +4,7 @@ from __future__ import annotations
 from .conftest import (ADMIN, fr, GOOD_PW, OTHER_PW, add_account, password_login, post_form, session_data,
                        solve_captcha)
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 def test_login_page_site_a_index(site_a):
@@ -51,15 +51,15 @@ def test_login_success_and_session_fixation(site_a):
 
 
 def test_login_email_case_insensitive(site_b):
-    add_account(site_b, "jonas@example.lt")
-    r = password_login(site_b.client(), "  JONAS@Example.LT ", GOOD_PW)
+    add_account(site_b, "sam.lee@example.org")
+    r = password_login(site_b.client(), "  SAM.LEE@EXAMPLE.ORG ", GOOD_PW)
     assert r.status_code == 303
 
 
 def test_logged_in_user_redirected_from_login_page(site_b):
-    add_account(site_b, "jonas@example.lt")
+    add_account(site_b, "sam.lee@example.org")
     c = site_b.client()
-    password_login(c, "jonas@example.lt", GOOD_PW)
+    password_login(c, "sam.lee@example.org", GOOD_PW)
     r = c.get("/login", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
 
@@ -71,24 +71,24 @@ def _bad(r):
 
 def test_generic_error_for_every_failure(site_a):
     add_account(site_a, T)
-    add_account(site_a, "invited@REDACTED.lt", password=None, status="invited")
-    add_account(site_a, "pending@REDACTED.lt", status="pending")
-    add_account(site_a, "blocked@REDACTED.lt", blocked=True)
+    add_account(site_a, "invited@school.example", password=None, status="invited")
+    add_account(site_a, "pending@school.example", status="pending")
+    add_account(site_a, "blocked@school.example", blocked=True)
     add_account(site_a, ADMIN)  # privileged: password login always refused
     c = site_a.client()
-    _bad(password_login(c, "nobody@REDACTED.lt", GOOD_PW))
+    _bad(password_login(c, "nobody@school.example", GOOD_PW))
     _bad(password_login(c, T, OTHER_PW))
-    _bad(password_login(c, "invited@REDACTED.lt", GOOD_PW))
-    _bad(password_login(c, "pending@REDACTED.lt", GOOD_PW))
-    _bad(password_login(c, "blocked@REDACTED.lt", GOOD_PW))
+    _bad(password_login(c, "invited@school.example", GOOD_PW))
+    _bad(password_login(c, "pending@school.example", GOOD_PW))
+    _bad(password_login(c, "blocked@school.example", GOOD_PW))
     _bad(password_login(c, ADMIN, GOOD_PW))
     _bad(password_login(c, "not-an-email", GOOD_PW))
     assert "auth_uid" not in session_data(c)
 
 
 def test_error_keeps_email_value(site_a):
-    r = password_login(site_a.client(), "x@REDACTED.lt", "whatever-pass")
-    assert 'value="x@REDACTED.lt"' in r.text
+    r = password_login(site_a.client(), "x@school.example", "whatever-pass")
+    assert 'value="x@school.example"' in r.text
 
 
 def test_captcha_required_before_credentials(site_a):
@@ -163,11 +163,11 @@ def test_successful_login_clears_failures(site_a):
 
 def test_lock_is_per_account(site_a):
     add_account(site_a, T)
-    add_account(site_a, "other@REDACTED.lt")
+    add_account(site_a, "other@school.example")
     c = site_a.client()
     for _ in range(5):
         password_login(c, T, OTHER_PW)
-    assert password_login(c, "other@REDACTED.lt", GOOD_PW).status_code == 303
+    assert password_login(c, "other@school.example", GOOD_PW).status_code == 303
 
 
 def test_ip_limit(make_site, clock):
@@ -189,9 +189,9 @@ def test_ip_limit(make_site, clock):
 def test_ip_limit_counts_signup(make_site):
     site = make_site("B", ip_limit=2)
     c = site.client()
-    post_form(c, "/auth/forgot", {"email": "a@b.lt"}, captcha=True)
+    post_form(c, "/auth/forgot", {"email": "a@example.org"}, captcha=True)
     post_form(c, "/auth/signup", {"name": "", "email": "", "password": "", "confirm": ""})
-    r = post_form(c, "/auth/signup", {"name": "A", "email": "a@b.lt", "password": GOOD_PW,
+    r = post_form(c, "/auth/signup", {"name": "A", "email": "a@example.org", "password": GOOD_PW,
                                       "confirm": GOOD_PW}, captcha=True)
     assert r.status_code == 429 and fr("auth.err.too_many", minutes=15) in r.text
 
@@ -204,19 +204,19 @@ def test_rehash_on_login(site_b, monkeypatch):
 
     weak = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash(GOOD_PW)
     with site_b.factory() as db:
-        db.add(Account(email="old@x.lt", name="Old", status="active", password_hash=weak))
+        db.add(Account(email="old@example.org", name="Old", status="active", password_hash=weak))
         db.commit()
     assert passwords.needs_rehash(weak)
-    assert password_login(site_b.client(), "old@x.lt", GOOD_PW).status_code == 303
-    new_hash = site_b.account("old@x.lt").password_hash
+    assert password_login(site_b.client(), "old@example.org", GOOD_PW).status_code == 303
+    new_hash = site_b.account("old@example.org").password_hash
     assert new_hash != weak and new_hash.startswith("$argon2id$") and not passwords.needs_rehash(new_hash)
 
 
 def test_logout_kills_all_sessions(site_b):
-    add_account(site_b, "jonas@example.lt")
+    add_account(site_b, "sam.lee@example.org")
     c1, c2 = site_b.client(), site_b.client()
-    password_login(c1, "jonas@example.lt", GOOD_PW)
-    password_login(c2, "jonas@example.lt", GOOD_PW)
+    password_login(c1, "sam.lee@example.org", GOOD_PW)
+    password_login(c2, "sam.lee@example.org", GOOD_PW)
     r = post_form(c1, "/auth/logout", {})
     assert r.status_code == 303 and r.headers["location"] == "/login"
     assert session_data(c1) == {}
@@ -225,12 +225,12 @@ def test_logout_kills_all_sessions(site_b):
 
 
 def test_logout_requires_csrf(site_b):
-    add_account(site_b, "jonas@example.lt")
+    add_account(site_b, "sam.lee@example.org")
     c = site_b.client()
-    password_login(c, "jonas@example.lt", GOOD_PW)
+    password_login(c, "sam.lee@example.org", GOOD_PW)
     r = c.post("/auth/logout", data={"csrf_token": "nope"}, follow_redirects=False)
     assert r.status_code == 403
-    assert "HOME jonas@example.lt" in c.get("/").text
+    assert "HOME sam.lee@example.org" in c.get("/").text
 
 
 def test_blocked_account_session_dies(site_a):
@@ -278,17 +278,17 @@ def test_session_dropped_when_domain_no_longer_allowed(site_a):
     c = site_a.client()
     password_login(c, T, GOOD_PW)
     assert "HOME " + T in c.get("/").text
-    _set_email(site_a, T, "marie@gmail.com")
+    _set_email(site_a, T, "alex@example.org")
     assert fr("auth.login.heading") in c.get("/").text
     assert "auth_uid" not in session_data(c) and "auth_ver" not in session_data(c)
     assert c.get("/auth/account", follow_redirects=False).status_code == 303
-    _set_email(site_a, "marie@gmail.com", T)
+    _set_email(site_a, "alex@example.org", T)
     assert fr("auth.login.heading") in c.get("/").text  # keys were cleared: stays logged out
 
 
 def test_password_login_refused_outside_allowed_domains(site_a):
-    add_account(site_a, "old@gmail.com")
-    r = password_login(site_a.client(), "old@gmail.com", GOOD_PW)
+    add_account(site_a, "old@example.org")
+    r = password_login(site_a.client(), "old@example.org", GOOD_PW)
     assert r.status_code == 401 and fr("auth.err.bad_credentials") in r.text
 
 

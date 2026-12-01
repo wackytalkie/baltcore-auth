@@ -13,7 +13,7 @@
   "auth.login.intro": "",
   "auth.login.google": "Sign in with Google",
   "auth.login.or_email": "or with your email",
-  "auth.login.email_placeholder": "you@example.lt",
+  "auth.login.email_placeholder": "you@example.org",
   "auth.login.forgot_link": "Forgot password?",
   "auth.login.submit": "Sign in",
   "auth.login.no_account": "No account yet?",

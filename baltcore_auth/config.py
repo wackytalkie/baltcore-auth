@@ -71,6 +71,9 @@ class AuthConfig:
     # "context": {...}, "subject_key": "..."}; used for every mail sent to an existing account unless the
     # service call passes its own override (import_invites / resend_invite ``mail_template=...``).
     mail_override: Callable[[str, "Account"], dict | None] | None = None
+    # Appended in v0.3.0 to preserve positional compatibility with every v0.2.0 field. Sites with their own
+    # account/domain policy can disable the package gate; ``google_hosted_domain`` remains independent.
+    enforce_domains: bool = True
 
     def __post_init__(self) -> None:
         if not self.secret_key:
@@ -104,6 +107,8 @@ class AuthConfig:
         return self.is_privileged(e) or bool(self.google_always(e))
 
     def domain_allowed(self, email: str) -> bool:
+        if not self.enforce_domains:
+            return True
         if not self.allowed_domains:
             return True
         return email.rsplit("@", 1)[-1].lower() in self.allowed_domains

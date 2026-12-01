@@ -9,10 +9,10 @@ from baltcore_auth.tokens import hash_token
 from .conftest import (ADMIN, GOOD_PW, esc, form_path, open_link, OTHER_PW, add_account, fr, mail_link, password_login, post_form,
                        session_data)
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
-def invite(site, text: str = f"{T}; Marie Dupont", lang: str = "fr"):
+def invite(site, text: str = f"{T}; Alex Martin", lang: str = "fr"):
     with site.db() as db:
         return site.auth.import_invites(db, text, lang)
 
@@ -32,7 +32,7 @@ def test_invite_page_and_activation(site_a):
     c = site_a.client()
     r = c.get(path)
     assert r.status_code == 200
-    assert "Marie Dupont" in r.text and T in r.text and ">MD<" in r.text
+    assert "Alex Martin" in r.text and T in r.text and ">AM<" in r.text
     assert esc("Activer mon compte") in r.text
     r = set_pw(c, path)
     assert r.status_code == 303 and r.headers["location"] == "/"
@@ -58,7 +58,7 @@ def test_invite_password_errors(site_a):
     assert r.status_code == 400 and fr("auth.err.pw_too_long", max=128) in r.text
     r = set_pw(c, path, T.upper())
     assert r.status_code == 400 and fr("auth.err.pw_is_email") in r.text
-    r = set_pw(c, path, "marie.dupont")
+    r = set_pw(c, path, "alex.martin")
     assert r.status_code == 400 and fr("auth.err.pw_is_email") in r.text
     r = set_pw(c, path, "Password123")
     assert r.status_code == 400 and fr("auth.err.pw_common") in r.text
@@ -150,10 +150,10 @@ def test_forgot_page(site_a):
 
 def test_forgot_same_response_for_everyone(site_a):
     add_account(site_a, T)
-    add_account(site_a, "blocked@REDACTED.lt", blocked=True)
+    add_account(site_a, "blocked@school.example", blocked=True)
     add_account(site_a, ADMIN, password=None)
     bodies = []
-    for email in (T, "nobody@REDACTED.lt", "blocked@REDACTED.lt", ADMIN):
+    for email in (T, "nobody@school.example", "blocked@school.example", ADMIN):
         c = site_a.client()
         r = forgot(c, email)
         assert r.status_code == 200
@@ -173,7 +173,7 @@ def test_forgot_reset_flow(site_a):
     c = site_a.client()
     forgot(c, T)
     msg = site_a.outbox.last(T)
-    assert msg["Subject"] == fr("auth.mail.reset.subject", site_name="Journal de suivi").replace("&#39;", "'")
+    assert msg["Subject"] == fr("auth.mail.reset.subject", site_name="Demo diary").replace("&#39;", "'")
     path = mail_link(msg, "reset")
     r = c.get(path)
     assert r.status_code == 200 and esc("Nouveau mot de passe") in r.text
@@ -240,13 +240,13 @@ def test_forgot_for_invited_adds_short_invite(site_a, clock):
 
 def test_forgot_for_pending_sends_reset_that_activates(site_b):
     """Pending (unconfirmed) account: the address owner gets a reset link and chooses the password."""
-    add_account(site_b, "jonas@example.lt", status="pending", password=None)
-    forgot(site_b.client(), "jonas@example.lt")
-    link = mail_link(site_b.outbox.last("jonas@example.lt"), "reset")
+    add_account(site_b, "sam.lee@example.org", status="pending", password=None)
+    forgot(site_b.client(), "sam.lee@example.org")
+    link = mail_link(site_b.outbox.last("sam.lee@example.org"), "reset")
     assert set_pw(site_b.client(), link, OTHER_PW).status_code == 303
-    acc = site_b.account("jonas@example.lt")
+    acc = site_b.account("sam.lee@example.org")
     assert acc.status == "active" and acc.email_verified_at is not None
-    assert password_login(site_b.client(), "jonas@example.lt", OTHER_PW).status_code == 303
+    assert password_login(site_b.client(), "sam.lee@example.org", OTHER_PW).status_code == 303
 
 
 def test_forgot_errors(site_a):

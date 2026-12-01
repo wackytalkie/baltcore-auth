@@ -1,7 +1,7 @@
 {% extends "auth.html" %}{% import "_m.html" as m with context %}
 {% block card %}
 <h1>{{ t('login.heading') }}</h1>
-<p class="login-intro">Journal de suivi du comportement de l'élève, rempli par ses enseignants du REDACTED.</p>
+<p class="login-intro">Demo diary du comportement de l'élève, rempli par ses enseignants du demo school.</p>
 {% if google %}
 <a class="btn signin" href="#">{{ ic.icon('key') }}<span>{{ t('login.button') }}</span>{{ ic.icon('arrow-right', 'icon icon-end') }}</a>
 <div class="or-divider">ou avec votre e-mail de l'école</div>
@@ -9,7 +9,7 @@
 {% if err == 'bad' %}<div class="alert danger" role="alert">{{ ic.icon('alert') }}<p>E-mail ou mot de passe incorrect.</p></div>{% endif %}
 {% if err == 'lock' %}<div class="alert danger" role="alert">{{ ic.icon('alert') }}<p><span class="alert-title">Trop de tentatives.</span> Réessayez dans 15 minutes ou utilisez « Mot de passe oublié ».</p></div>{% endif %}
 <form class="stack">
-  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="{{ 'marie.dupont@REDACTED.lt' if filled else '' }}" placeholder="prenom.nom@REDACTED.lt"></div>
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="{{ 'alex.martin@school.example' if filled else '' }}" placeholder="prenom.nom@school.example"></div>
   <div class="fld"><div class="label-row"><label for="pw">Mot de passe</label><a href="#">Mot de passe oublié ?</a></div><input type="password" id="pw" value="{{ '••••••••••••' if filled else '' }}"{% if err %} aria-invalid="true"{% endif %}></div>
   {{ m.captcha(cap) }}
   <button class="btn primary block" type="button">Se connecter</button>

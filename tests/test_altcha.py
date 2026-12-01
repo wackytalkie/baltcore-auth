@@ -11,7 +11,7 @@ from baltcore_auth import altcha
 
 from .conftest import SECRET, GOOD_PW, add_account, fr, post_form
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 def test_challenge_endpoint(site_a):

@@ -13,7 +13,7 @@ from baltcore_auth import Auth, AuthConfig, mail, passwords
 
 from .conftest import GOOD_PW, add_account, mail_html, mail_link, mail_text, password_login, post_form
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 # --------------------------------------------------------------------------- passwords
@@ -36,8 +36,8 @@ def test_policy_rules():
     assert check("é" * 10, T) == []  # code points, not bytes
     assert check("x" * 129, T) == [passwords.ERR_TOO_LONG]
     assert check("Q" * 7 + "w-9" * 40, T) == []  # 127 chars
-    assert passwords.ERR_IS_EMAIL in check("MARIE.DUPONT@REDACTED.LT", T)
-    assert passwords.ERR_IS_EMAIL in check("Marie.Dupont", T)
+    assert passwords.ERR_IS_EMAIL in check("alex.martin@school.example", T)
+    assert passwords.ERR_IS_EMAIL in check("alex.martin", T)
     assert check("qwertyuiop", T) == [passwords.ERR_COMMON]
     assert check("Password123", T) == [passwords.ERR_COMMON]
     assert check("Motdepasse2024", T) == [passwords.ERR_COMMON]
@@ -55,16 +55,16 @@ def test_common_list_bundled():
 
 def test_invite_mail_content(site_a):
     with site_a.db() as db:
-        site_a.auth.import_invites(db, f"{T}; Marie Dupont", "fr")
+        site_a.auth.import_invites(db, f"{T}; Alex Martin", "fr")
     msg = site_a.outbox.last(T)
-    assert msg["Subject"] == "Votre accès à Journal de suivi"
+    assert msg["Subject"] == "Votre accès à Demo diary"
     assert msg["Message-ID"] and msg["Date"]
     text, html = mail_text(msg), mail_html(msg)
-    assert "Bonjour Marie Dupont" in text
+    assert "Bonjour Alex Martin" in text
     assert "7 jours" in text and "7 jours" in html
     link = "http://testserver" + mail_link(msg, "invite")
     assert link in text and f'href="{link}"' in html
-    assert "Journal de suivi" in html and "#E1324A" in html.upper()  # header + rouge bar
+    assert "Demo diary" in html and "#E1324A" in html.upper()  # header + rouge bar
 
 
 def test_reset_mail_lang_lt(site_a):
@@ -72,26 +72,26 @@ def test_reset_mail_lang_lt(site_a):
     post_form(site_a.client(), "/auth/forgot", {"email": T}, captcha=True)
     msg = site_a.outbox.last(T)
     assert mail.translator("lt")("auth.ttl.hours_one", n=1) in mail_text(msg)
-    assert msg["Subject"] == mail.translator("lt")("auth.mail.reset.subject", site_name="Journal de suivi")
+    assert msg["Subject"] == mail.translator("lt")("auth.mail.reset.subject", site_name="Demo diary")
 
 
 def test_verify_mail_24h_en(site_b):
     c = site_b.client()
     c.cookies.set("lang", "en")
-    post_form(c, "/auth/signup", {"name": "Jo", "email": "jo@x.lt", "password": GOOD_PW,
+    post_form(c, "/auth/signup", {"name": "Jo", "email": "jo@example.org", "password": GOOD_PW,
                                   "confirm": GOOD_PW}, captcha=True)
-    msg = site_b.outbox.last("jo@x.lt")
+    msg = site_b.outbox.last("jo@example.org")
     assert "24 hours" in mail_text(msg)
-    assert msg["From"] == "Baltcore <noreply@REDACTED>"
+    assert msg["From"] == "Baltcore <noreply@example.org>"
 
 
 def test_all_mail_kinds_render_in_all_languages(site_a):
     for lang in ("fr", "lt", "en"):
         for kind in mail.KINDS:
-            msg = mail.build(site_a.config, kind, T, "Marie <b>", lang, "http://testserver/x?a=1&b=2",
+            msg = mail.build(site_a.config, kind, T, "Alex Martin <b>", lang, "http://testserver/x?a=1&b=2",
                              timedelta(hours=1))
             text, html = mail_text(msg), mail_html(msg)
-            assert "Marie <b>" in text and "Marie &lt;b&gt;" in html  # text unescaped, HTML escaped
+            assert "Alex Martin <b>" in text and "Alex Martin &lt;b&gt;" in html  # text unescaped, HTML escaped
             assert "auth." not in msg["Subject"] and not RAW_KEY.search(text) and not RAW_KEY.search(html)
             assert not PLACEHOLDER.search(text) and not PLACEHOLDER.search(html), (lang, kind)
             if kind != "already_registered":
@@ -156,7 +156,7 @@ def test_static_files(site_a):
 
 
 def test_package_paths_and_version():
-    assert baltcore_auth.__version__ == "0.2.0"
+    assert baltcore_auth.__version__ == "0.3.0"
     assert (Auth.template_dir / "auth" / "login.html").is_file()
     assert (Auth.static_dir / "altcha.js").is_file()
     for lang in ("fr", "lt", "en"):
@@ -164,14 +164,14 @@ def test_package_paths_and_version():
 
 
 def test_config_validation():
-    base = dict(site_name="S", base_url="https://x.eu/", send_mail=lambda m: None,
+    base = dict(site_name="S", base_url="https://example.org/", send_mail=lambda m: None,
                 render=lambda *a: None)
     with pytest.raises(ValueError):
         AuthConfig(secret_key="", **base)
     with pytest.raises(ValueError):
         AuthConfig(secret_key="k", default_lang="de", **base)
-    cfg = AuthConfig(secret_key="k", allowed_domains=(" @REDACTED.lt ",), prefix="auth/", **base)
-    assert cfg.allowed_domains == ("REDACTED.lt",) and cfg.base_url == "https://x.eu" and cfg.prefix == "/auth"
+    cfg = AuthConfig(secret_key="k", allowed_domains=(" @school.example ",), prefix="auth/", **base)
+    assert cfg.allowed_domains == ("school.example",) and cfg.base_url == "https://example.org" and cfg.prefix == "/auth"
     assert not cfg.google_configured and not cfg.google_available()
 
 
@@ -213,30 +213,30 @@ def test_every_page_renders_without_raw_keys(make_site, google_login, lang):
     get(b, "/auth/signup")
     get(a, "/auth/invite/expired", 410)
     with a.db() as db:
-        a.auth.import_invites(db, f"{T}; Marie Dupont", lang)
+        a.auth.import_invites(db, f"{T}; Alex Martin", lang)
     get(a, mail_link(a.outbox.last(T), "invite"))
-    add_account(a, "r@REDACTED.lt", lang=lang)
+    add_account(a, "r@school.example", lang=lang)
     with a.db() as db:
-        link = a.auth.new_link(db, a.account("r@REDACTED.lt").id)
+        link = a.auth.new_link(db, a.account("r@school.example").id)
     get(a, link.replace("http://testserver", ""))
     c = b.client()
     c.cookies.set("lang", lang)
-    r = post_form(c, "/auth/signup", {"name": "Jo", "email": "jo@x.lt", "password": GOOD_PW,
+    r = post_form(c, "/auth/signup", {"name": "Jo", "email": "jo@example.org", "password": GOOD_PW,
                                       "confirm": GOOD_PW}, captcha=True)
     pages.append(("signup_sent", r.text))
-    get(b, mail_link(b.outbox.last("jo@x.lt"), "verify"))
-    r = post_form(c, "/auth/forgot", {"email": "jo@x.lt"}, captcha=True)
+    get(b, mail_link(b.outbox.last("jo@example.org"), "verify"))
+    r = post_form(c, "/auth/forgot", {"email": "jo@example.org"}, captcha=True)
     pages.append(("forgot_sent", r.text))
-    r = post_form(c, "/auth/login", {"email": "jo@x.lt", "password": "bad-password-1"}, captcha=True)
+    r = post_form(c, "/auth/login", {"email": "jo@example.org", "password": "bad-password-1"}, captcha=True)
     pages.append(("login_error", r.text))
     gc = a.client()
     gc.cookies.set("lang", lang)
-    pages.append(("denied", google_login(gc, "x@gmail.com").text))
-    google_login(gc, "g@REDACTED.lt")
+    pages.append(("denied", google_login(gc, "x@example.org").text))
+    google_login(gc, "g@school.example")
     get(a, "/auth/account", client=gc)
     pc = b.client()
     pc.cookies.set("lang", lang)
-    password_login(pc, "jo@x.lt", GOOD_PW)
+    password_login(pc, "jo@example.org", GOOD_PW)
     get(b, "/auth/account", client=pc)
     for path, text in pages:
         assert f'<html lang="{lang}">' in text, path

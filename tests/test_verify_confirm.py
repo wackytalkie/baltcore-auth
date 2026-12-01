@@ -9,7 +9,7 @@ from baltcore_auth import mail, passwords
 from .conftest import (GOOD_PW, OTHER_PW, add_account, confirm_signup, esc, fr, mail_link, mail_text, open_link,
                        password_login, post_form, session_data)
 
-V = "victim@example.com"
+V = "victim@example.org"
 ATTACKER_PW = "Attacker-Pass-991"
 VICTIM_PW = "Victim-Own-Pass-55"
 
@@ -26,13 +26,13 @@ def verify_links(site, email=V):
 # --------------------------------------------------------------------------- N1
 
 def test_confirmation_page_content(site_b):
-    signup(site_b.client(), "Jonas REDACTED", VICTIM_PW)
+    signup(site_b.client(), "Sam Lee", VICTIM_PW)
     c = site_b.client()
     r = open_link(c, verify_links(site_b)[0])
     assert r.status_code == 200
     assert esc("Confirmez votre adresse") in r.text
     assert esc("Pour terminer, saisissez le mot de passe choisi lors de l'inscription.") in r.text
-    assert "Jonas REDACTED" in r.text and V in r.text and ">JP<" in r.text
+    assert "Sam Lee" in r.text and V in r.text and ">SL<" in r.text
     assert 'name="password"' in r.text and 'name="confirm"' not in r.text
     assert 'name="altcha"' not in r.text  # no captcha on this page
     assert esc("Confirmer") in r.text and 'action="/auth/verify"' in r.text
@@ -168,11 +168,11 @@ def logged_in(site, email):
 
 
 def test_links_refused_while_other_account_logged_in(site_a):
-    c = logged_in(site_a, "me@REDACTED.lt")
+    c = logged_in(site_a, "me@school.example")
     with site_a.db() as db:
-        site_a.auth.import_invites(db, "new@REDACTED.lt", "fr")
-    invite = mail_link(site_a.outbox.last("new@REDACTED.lt"), "invite")
-    other_id = add_account(site_a, "other@REDACTED.lt")
+        site_a.auth.import_invites(db, "new@school.example", "fr")
+    invite = mail_link(site_a.outbox.last("new@school.example"), "invite")
+    other_id = add_account(site_a, "other@school.example")
     with site_a.db() as db:
         reset = site_a.auth.new_link(db, other_id).replace("http://testserver", "")
     for link in (invite, reset):
@@ -192,21 +192,21 @@ def test_links_refused_while_other_account_logged_in(site_a):
 def test_verify_link_refused_while_logged_in(make_site):
     site = make_site("B")
     signup(site.client(), "Jo", VICTIM_PW)
-    c = logged_in(site, "me@example.lt")
+    c = logged_in(site, "me@example.org")
     assert c.get(verify_links(site)[0], follow_redirects=False).status_code == 409
 
 
 def test_own_reset_link_allowed_while_logged_in(site_a):
-    c = logged_in(site_a, "me@REDACTED.lt")
+    c = logged_in(site_a, "me@school.example")
     with site_a.db() as db:
-        link = site_a.auth.new_link(db, site_a.account("me@REDACTED.lt").id).replace("http://testserver", "")
+        link = site_a.auth.new_link(db, site_a.account("me@school.example").id).replace("http://testserver", "")
     r = c.get(link, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/auth/reset"
 
 
 def test_wrong_account_page_in_all_languages(site_a):
-    c = logged_in(site_a, "me@REDACTED.lt")
-    other_id = add_account(site_a, "other@REDACTED.lt")
+    c = logged_in(site_a, "me@school.example")
+    other_id = add_account(site_a, "other@school.example")
     for lang in ("fr", "lt", "en"):
         with site_a.db() as db:
             link = site_a.auth.new_link(db, other_id).replace("http://testserver", "")

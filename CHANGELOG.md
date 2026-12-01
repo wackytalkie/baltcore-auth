@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-01
+- Added `AuthConfig.enforce_domains` (default true). Disabling it delegates domain policy to the site: invitations
+  accept any valid address without exemptions, package session checks accept every domain, and Google works for
+  existing/invited accounts subject to the Google toggle and optional hosted-domain restriction.
+- Added `Auth.has_password(db, account)` for policies that require a dual-method owner to retain a password.
+- Documented password + Google owners via dynamic `google_always`, without Google-only `privileged_emails`.
+- Anonymised source, tests, documentation and examples for public release.
+- Added the MIT license.
+
 ## 0.2.0 — 2026-11-30
 - Per-account domain exemption: new column `auth_accounts.domain_exempt` (added to existing databases by
   `Auth.create_tables`, default false).

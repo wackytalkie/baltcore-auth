@@ -10,37 +10,38 @@ from baltcore_auth.models import AltchaUsed, Attempt, Token
 
 from .conftest import ADMIN, GOOD_PW, add_account, mail_link, mail_text, password_login, post_form
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 def test_import_invites(site_a):
-    add_account(site_a, "exists@REDACTED.lt")
+    add_account(site_a, "exists@school.example")
     text = "\n".join([
-        f"{T}; Marie Dupont",
+        f"{T}; Alex Martin",
         "",
-        "jean.martin@REDACTED.lt, Martin, Jean",
-        "  PAUL@REDACTED.LT\tPaul Durand  ",
-        "solo@REDACTED.lt",
+        "jordan.petit@school.example, Petit, Jordan",
+        "  sam.lee@school.example\tSam Lee  ",
+        "solo@school.example",
         f"{T}; duplicate",
-        "exists@REDACTED.lt; Someone",
-        "someone@gmail.com; Out",
+        "exists@school.example; Someone",
+        "visitor@example.org; Out",
         f"{ADMIN}; Boss",
         "not-an-email; X",
     ])
     with site_a.db() as db:
         res = site_a.auth.import_invites(db, text, "lt")
-        assert sorted(a.email for a in res.sent) == ["jean.martin@REDACTED.lt", T, "paul@REDACTED.lt", "solo@REDACTED.lt"]
-    assert res.existing == ["exists@REDACTED.lt"]
-    assert res.rejected == [(8, "someone@gmail.com; Out", "domain"), (9, f"{ADMIN}; Boss", "privileged"),
+        assert sorted(a.email for a in res.sent) == [T, "jordan.petit@school.example", "sam.lee@school.example",
+                                                     "solo@school.example"]
+    assert res.existing == ["exists@school.example"]
+    assert res.rejected == [(8, "visitor@example.org; Out", "domain"), (9, f"{ADMIN}; Boss", "privileged"),
                             (10, "not-an-email; X", "invalid_email")]
     assert res.mail_failed == []
-    acc = site_a.account("jean.martin@REDACTED.lt")
-    assert acc.name == "Martin, Jean" and acc.status == "invited" and acc.lang == "lt"
-    assert site_a.account("paul@REDACTED.lt").name == "Paul Durand"
-    assert site_a.account("solo@REDACTED.lt").name == ""
+    acc = site_a.account("jordan.petit@school.example")
+    assert acc.name == "Petit, Jordan" and acc.status == "invited" and acc.lang == "lt"
+    assert site_a.account("sam.lee@school.example").name == "Sam Lee"
+    assert site_a.account("solo@school.example").name == ""
     assert len(site_a.outbox.messages) == 4
     msg = site_a.outbox.last(T)
-    assert msg["From"] == "Journal de suivi <noreply@REDACTED>"
+    assert msg["From"] == "Demo diary <noreply@example.org>"
     assert mail.translator("lt")("auth.ttl.days_few", n=7) in mail_text(msg)
     with site_a.db() as db:
         acc = site_a.auth.get_by_email(db, T)
@@ -68,7 +69,7 @@ def test_import_default_lang_for_unknown(site_a):
 
 
 def test_resend_invite_rules(site_a):
-    active = add_account(site_a, "a@REDACTED.lt")
+    active = add_account(site_a, "a@school.example")
     with site_a.db() as db:
         assert site_a.auth.resend_invite(db, active) is False
         with pytest.raises(AccountNotFound):
@@ -76,7 +77,7 @@ def test_resend_invite_rules(site_a):
 
 
 def test_new_link_invited_and_active(site_a, clock):
-    inv = add_account(site_a, "inv@REDACTED.lt", password=None, status="invited")
+    inv = add_account(site_a, "inv@school.example", password=None, status="invited")
     act = add_account(site_a, T)
     with site_a.db() as db:
         inv_link = site_a.auth.new_link(db, inv)
@@ -96,8 +97,8 @@ def test_new_link_invited_and_active(site_a, clock):
 def test_new_link_not_for_privileged_blocked_pending(make_site):
     site = make_site("A", signup_enabled=True)
     adm = add_account(site, ADMIN, password=None)
-    blk = add_account(site, "b@REDACTED.lt", blocked=True)
-    pen = add_account(site, "p@REDACTED.lt", status="pending")
+    blk = add_account(site, "b@school.example", blocked=True)
+    pen = add_account(site, "p@school.example", status="pending")
     with site.db() as db:
         for acc_id in (adm, blk, pen):
             with pytest.raises(NotEligible):
@@ -106,11 +107,11 @@ def test_new_link_not_for_privileged_blocked_pending(make_site):
 
 def test_statuses(site_a, clock):
     ids = {
-        "active": add_account(site_a, "a@REDACTED.lt"),
-        "pending": add_account(site_a, "p@REDACTED.lt", status="pending"),
-        "blocked_invited": add_account(site_a, "b@REDACTED.lt", status="invited", password=None, blocked=True),
-        "expired": add_account(site_a, "e@REDACTED.lt", status="invited", password=None),
-        "google": add_account(site_a, "g@REDACTED.lt", password=None, google_sub="s1"),
+        "active": add_account(site_a, "a@school.example"),
+        "pending": add_account(site_a, "p@school.example", status="pending"),
+        "blocked_invited": add_account(site_a, "b@school.example", status="invited", password=None, blocked=True),
+        "expired": add_account(site_a, "e@school.example", status="invited", password=None),
+        "google": add_account(site_a, "g@school.example", password=None, google_sub="s1"),
     }
     with site_a.db() as db:
         auth = site_a.auth
@@ -126,8 +127,8 @@ def test_statuses(site_a, clock):
         assert auth.status(get("expired")).status == AccountStatus.INVITE_EXPIRED
         assert str(AccountStatus.INVITE_EXPIRED) == "invite_expired"
         assert [a.email for a in auth.list_accounts(db)] == sorted(
-            ["a@REDACTED.lt", "p@REDACTED.lt", "b@REDACTED.lt", "e@REDACTED.lt", "g@REDACTED.lt"])
-        assert auth.get_by_email(db, " A@REDACTED.LT ").id == ids["active"]
+            ["a@school.example", "p@school.example", "b@school.example", "e@school.example", "g@school.example"])
+        assert auth.get_by_email(db, " A@school.example ").id == ids["active"]
         assert auth.get_by_email(db, "") is None
 
 
@@ -146,27 +147,27 @@ def test_block_unblock(site_a):
 
 def test_purge(site_b, clock):
     c = site_b.client()
-    post_form(c, "/auth/signup", {"name": "Old", "email": "old@x.lt", "password": GOOD_PW,
+    post_form(c, "/auth/signup", {"name": "Old", "email": "old@example.org", "password": GOOD_PW,
                                   "confirm": GOOD_PW}, captcha=True)
-    add_account(site_b, "older@x.lt", status="pending")
-    add_account(site_b, "act@x.lt")
-    password_login(site_b.client(), "act@x.lt", "wrong-password-1")
+    add_account(site_b, "older@example.org", status="pending")
+    add_account(site_b, "act@example.org")
+    password_login(site_b.client(), "act@example.org", "wrong-password-1")
     with site_b.db() as db:
         assert db.scalar(select(func.count(Attempt.id))) > 0
         assert db.scalar(select(func.count()).select_from(AltchaUsed)) == 2
     clock.advance(days=7, seconds=1)
-    add_account(site_b, "fresh@x.lt", status="pending")
+    add_account(site_b, "fresh@example.org", status="pending")
     with site_b.db() as db:
         site_b.auth.purge(db)
         emails = {a.email for a in db.scalars(select(Account))}
-        assert emails == {"act@x.lt", "fresh@x.lt"}
+        assert emails == {"act@example.org", "fresh@example.org"}
         assert db.scalar(select(func.count(Attempt.id))) == 0
         assert db.scalar(select(func.count()).select_from(AltchaUsed)) == 0
         assert db.scalar(select(func.count()).select_from(Token)) == 0  # tokens of purged accounts
 
 
 def test_purge_runs_on_post(site_b, clock):
-    password_login(site_b.client(), "nobody@x.lt", "whatever-pass")
+    password_login(site_b.client(), "nobody@example.org", "whatever-pass")
     clock.advance(minutes=31)
     c = site_b.client()
     post_form(c, "/auth/forgot", {"email": "bad"})  # any POST purges

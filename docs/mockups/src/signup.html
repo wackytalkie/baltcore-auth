@@ -6,8 +6,8 @@
 {% if google %}<a class="btn signin" href="#">{{ ic.icon('key') }}<span>S'inscrire avec Google</span>{{ ic.icon('arrow-right', 'icon icon-end') }}</a>
 <div class="or-divider">ou avec votre e-mail</div>{% endif %}
 <form class="stack">
-  <div class="fld"><label for="nm">Nom</label><input type="text" id="nm" value="Jonas REDACTED"></div>
-  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="jonas@example.lt"></div>
+  <div class="fld"><label for="nm">Nom</label><input type="text" id="nm" value="Sam Lee"></div>
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" value="sam.lee@example.org"></div>
   {{ m.pw('p1', 'Mot de passe') }}
   <ul class="pw-rules"><li>10 caractères minimum</li><li>Différent de votre adresse e-mail</li><li>Pas un mot de passe trop courant</li></ul>
   {{ m.pw('p2', 'Confirmer le mot de passe') }}
@@ -18,7 +18,7 @@
 {% elif step == 'sent' %}
 <span class="confirm-icon accent">{{ ic.icon('mail') }}</span>
 <h1 style="margin-top:16px">Confirmez votre adresse</h1>
-<p class="login-intro">Si l'adresse <strong>jonas@example.lt</strong> peut être utilisée, un lien de confirmation vient d'y être envoyé. Il est valable 24 heures.</p>
+<p class="login-intro">Si l'adresse <strong>sam.lee@example.org</strong> peut être utilisée, un lien de confirmation vient d'y être envoyé. Il est valable 24 heures.</p>
 <p class="hint" style="margin-top:16px">Sans confirmation, le compte est supprimé après 7 jours.</p>
 <a class="back-link" href="#">← Retour à la connexion</a>
 {% elif step == 'done' %}
@@ -31,7 +31,7 @@
 {% if google %}<a class="btn signin" href="#">{{ ic.icon('key') }}<span>{{ t('login.button') }}</span>{{ ic.icon('arrow-right', 'icon icon-end') }}</a>
 <div class="or-divider">ou avec votre e-mail</div>{% endif %}
 <form class="stack">
-  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" placeholder="vous@exemple.lt"></div>
+  <div class="fld"><label for="em">E-mail</label><input type="email" id="em" placeholder="vous@example.org"></div>
   <div class="fld"><div class="label-row"><label for="pw">Mot de passe</label><a href="#">Mot de passe oublié ?</a></div><input type="password" id="pw"></div>
   {{ m.captcha('idle') }}
   <button class="btn primary block" type="button">Se connecter</button>

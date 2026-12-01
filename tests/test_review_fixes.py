@@ -18,7 +18,7 @@ from .conftest import (ADMIN, BASE_URL, GOOD_PW, confirm_signup, OTHER_PW, SECRE
 
 ATTACKER_PW = "Attacker-Pass-991"
 VICTIM_PW = "Victim-Own-Pass-55"
-V = "victim@example.com"
+V = "victim@example.org"
 
 
 def signup(client, name, password, email=V):
@@ -167,11 +167,11 @@ def test_argon2_db_and_mail_run_off_the_loop(make_site, monkeypatch):
         return original_factory()
     site.auth.session_factory = checked_factory
 
-    add_account(site, "a@x.lt")
+    add_account(site, "a@example.org")
     c = site.client()
-    signup(c, "Jo", VICTIM_PW, email="jo@x.lt")
-    post_form(c, "/auth/forgot", {"email": "a@x.lt"}, captcha=True)
-    assert password_login(c, "a@x.lt", GOOD_PW).status_code == 303
+    signup(c, "Jo", VICTIM_PW, email="jo@example.org")
+    post_form(c, "/auth/forgot", {"email": "a@example.org"}, captcha=True)
+    assert password_login(c, "a@example.org", GOOD_PW).status_code == 303
     c.get("/auth/account")
     post_form(c, "/auth/account", {"current": GOOD_PW, "password": OTHER_PW, "confirm": OTHER_PW})
     assert len(site.outbox.messages) == 2
@@ -179,23 +179,23 @@ def test_argon2_db_and_mail_run_off_the_loop(make_site, monkeypatch):
 
 
 def test_forgot_and_signup_mails_are_deferred(site_b):
-    add_account(site_b, "a@x.lt")
+    add_account(site_b, "a@example.org")
     jobs: list = []
     with site_b.db() as db:
-        site_b.auth.request_reset(db, "a@x.lt", defer=jobs)
-        site_b.auth.signup(db, "Jo", "jo@x.lt", VICTIM_PW, "fr", defer=jobs)
-        site_b.auth.signup(db, "Jo", "a@x.lt", VICTIM_PW, "fr", defer=jobs)
+        site_b.auth.request_reset(db, "a@example.org", defer=jobs)
+        site_b.auth.signup(db, "Jo", "jo@example.org", VICTIM_PW, "fr", defer=jobs)
+        site_b.auth.signup(db, "Jo", "a@example.org", VICTIM_PW, "fr", defer=jobs)
     assert site_b.outbox.messages == [] and len(jobs) == 3
     site_b.auth.run_deferred(jobs)
-    assert [m["To"] for m in site_b.outbox.messages] == ["a@x.lt", "jo@x.lt", "a@x.lt"]
+    assert [m["To"] for m in site_b.outbox.messages] == ["a@example.org", "jo@example.org", "a@example.org"]
 
 
 def test_deferred_mail_failure_is_logged_not_raised(site_b, caplog):
-    add_account(site_b, "a@x.lt")
+    add_account(site_b, "a@example.org")
     site_b.outbox.fail = True
-    r = post_form(site_b.client(), "/auth/forgot", {"email": "a@x.lt"}, captcha=True)
+    r = post_form(site_b.client(), "/auth/forgot", {"email": "a@example.org"}, captcha=True)
     assert r.status_code == 200
-    assert "auth mail reset to a@x.lt failed" in caplog.text
+    assert "auth mail reset to a@example.org failed" in caplog.text
 
 
 # --------------------------------------------------------------------------- 4. login timing
@@ -208,13 +208,13 @@ def test_argon2_runs_for_every_refused_account(site_a, monkeypatch):
         calls.append(h)
         return original(h, p)
     monkeypatch.setattr(passwords, "verify_password", counting)
-    add_account(site_a, "nopw@REDACTED.lt", password=None)
-    add_account(site_a, "blocked@REDACTED.lt", blocked=True)
-    add_account(site_a, "pending@REDACTED.lt", status="pending")
-    add_account(site_a, "out@gmail.com")
+    add_account(site_a, "nopw@school.example", password=None)
+    add_account(site_a, "blocked@school.example", blocked=True)
+    add_account(site_a, "pending@school.example", status="pending")
+    add_account(site_a, "outside@example.org")
     add_account(site_a, ADMIN)
     with site_a.db() as db:
-        for email in ("unknown@REDACTED.lt", "nopw@REDACTED.lt", "blocked@REDACTED.lt", "pending@REDACTED.lt", "out@gmail.com",
+        for email in ("unknown@school.example", "nopw@school.example", "blocked@school.example", "pending@school.example", "outside@example.org",
                       ADMIN):
             calls.clear()
             out = site_a.auth.authenticate(db, email, GOOD_PW)
@@ -225,15 +225,15 @@ def test_argon2_runs_for_every_refused_account(site_a, monkeypatch):
 # --------------------------------------------------------------------------- 5. account page lockout
 
 def test_account_page_current_password_lockout(site_a, clock):
-    add_account(site_a, "t@REDACTED.lt")
+    add_account(site_a, "t@school.example")
     c = site_a.client()
-    assert password_login(c, "t@REDACTED.lt", GOOD_PW).status_code == 303
+    assert password_login(c, "t@school.example", GOOD_PW).status_code == 303
     for i in range(5):
         r = post_form(c, "/auth/account", {"current": f"wrong-{i}", "password": OTHER_PW, "confirm": OTHER_PW})
         assert r.status_code == 400
     r = post_form(c, "/auth/account", {"current": GOOD_PW, "password": OTHER_PW, "confirm": OTHER_PW})
     assert r.status_code == 429 and fr("auth.err.too_many", minutes=15) in r.text
-    assert password_login(site_a.client(), "t@REDACTED.lt", GOOD_PW).status_code == 429  # same lockout
+    assert password_login(site_a.client(), "t@school.example", GOOD_PW).status_code == 429  # same lockout
     clock.advance(minutes=15, seconds=1)
     r = post_form(c, "/auth/account", {"current": GOOD_PW, "password": OTHER_PW, "confirm": OTHER_PW})
     assert r.status_code == 303
@@ -242,18 +242,18 @@ def test_account_page_current_password_lockout(site_a, clock):
 # --------------------------------------------------------------------------- 6. link invalidation
 
 def test_password_change_kills_reset_and_invite_links(site_a):
-    aid = add_account(site_a, "t@REDACTED.lt")
+    aid = add_account(site_a, "t@school.example")
     with site_a.db() as db:
         url = site_a.auth.new_link(db, aid).replace(BASE_URL, "")
     c = site_a.client()
-    password_login(c, "t@REDACTED.lt", GOOD_PW)
+    password_login(c, "t@school.example", GOOD_PW)
     assert post_form(c, "/auth/account", {"current": GOOD_PW, "password": OTHER_PW,
                                           "confirm": OTHER_PW}).status_code == 303
     assert site_a.client().get(url).status_code == 410
 
 
 def test_block_kills_links_even_after_unblock(site_a):
-    aid = add_account(site_a, "t@REDACTED.lt")
+    aid = add_account(site_a, "t@school.example")
     with site_a.db() as db:
         url = site_a.auth.new_link(db, aid).replace(BASE_URL, "")
         site_a.auth.block(db, aid)
@@ -263,10 +263,10 @@ def test_block_kills_links_even_after_unblock(site_a):
 
 def test_invite_use_kills_other_links(site_a):
     with site_a.db() as db:
-        site_a.auth.import_invites(db, "t@REDACTED.lt", "fr")
-    admin_invite = mail_link(site_a.outbox.last("t@REDACTED.lt"), "invite")
-    post_form(site_a.client(), "/auth/forgot", {"email": "t@REDACTED.lt"}, captcha=True)
-    short_invite = mail_link(site_a.outbox.last("t@REDACTED.lt"), "invite")
+        site_a.auth.import_invites(db, "t@school.example", "fr")
+    admin_invite = mail_link(site_a.outbox.last("t@school.example"), "invite")
+    post_form(site_a.client(), "/auth/forgot", {"email": "t@school.example"}, captcha=True)
+    short_invite = mail_link(site_a.outbox.last("t@school.example"), "invite")
     assert set_pw(site_a.client(), short_invite, GOOD_PW).status_code == 303
     assert site_a.client().get(admin_invite).status_code == 410
 
@@ -275,21 +275,21 @@ def test_invite_use_kills_other_links(site_a):
 
 def test_successful_logins_do_not_count_toward_ip_limit(make_site):
     site = make_site("A", ip_limit=3)
-    add_account(site, "t@REDACTED.lt")
+    add_account(site, "t@school.example")
     for _ in range(6):
-        assert password_login(site.client(), "t@REDACTED.lt", GOOD_PW).status_code == 303
+        assert password_login(site.client(), "t@school.example", GOOD_PW).status_code == 303
     c = site.client()
     for _ in range(3):
-        assert password_login(c, "t@REDACTED.lt", OTHER_PW).status_code == 401
-    assert password_login(c, "t@REDACTED.lt", GOOD_PW).status_code == 429
+        assert password_login(c, "t@school.example", OTHER_PW).status_code == 401
+    assert password_login(c, "t@school.example", GOOD_PW).status_code == 429
 
 
 def test_captcha_failures_count_toward_ip_limit(make_site):
     site = make_site("A", ip_limit=2)
     c = site.client()
     for _ in range(2):
-        assert post_form(c, "/auth/login", {"email": "x@REDACTED.lt", "password": "y"}).status_code == 400
-    assert post_form(c, "/auth/login", {"email": "x@REDACTED.lt", "password": "y"}).status_code == 429
+        assert post_form(c, "/auth/login", {"email": "x@school.example", "password": "y"}).status_code == 400
+    assert post_form(c, "/auth/login", {"email": "x@school.example", "password": "y"}).status_code == 429
 
 
 # --------------------------------------------------------------------------- 9. purge throttle, link pages, race
@@ -301,7 +301,7 @@ def test_purge_only_after_csrf_and_once_per_minute(site_b, clock, monkeypatch):
     c = site_b.client()
     c.get("/login")
     clock.advance(minutes=2)
-    c.post("/auth/forgot", data={"email": "a@b.lt", "csrf_token": "bad"})
+    c.post("/auth/forgot", data={"email": "a@example.org", "csrf_token": "bad"})
     assert calls == []  # CSRF failure: no purge
     post_form(c, "/auth/forgot", {"email": "bad"})
     post_form(c, "/auth/forgot", {"email": "bad"})
@@ -313,8 +313,8 @@ def test_purge_only_after_csrf_and_once_per_minute(site_b, clock, monkeypatch):
 
 def test_link_pages_redirect_to_tokenless_url_with_no_store(site_a):
     with site_a.db() as db:
-        site_a.auth.import_invites(db, "t@REDACTED.lt; Tom Tester", "fr")
-    link = mail_link(site_a.outbox.last("t@REDACTED.lt"), "invite")
+        site_a.auth.import_invites(db, "t@school.example; Tom Tester", "fr")
+    link = mail_link(site_a.outbox.last("t@school.example"), "invite")
     token = link.rsplit("/", 1)[1]
     c = site_a.client()
     r = c.get(link, follow_redirects=False)
@@ -352,7 +352,7 @@ def test_verify_page_headers(site_b):
 
 def test_google_concurrent_first_login_race(site_a, google_login, monkeypatch):
     """Another request created the account between our lookup and insert: IntegrityError -> retry -> link."""
-    add_account(site_a, "race@REDACTED.lt", password=None, status="invited")
+    add_account(site_a, "race@school.example", password=None, status="invited")
     original = service_mod.Auth.get_by_email
     state = {"first": True}
 
@@ -362,10 +362,10 @@ def test_google_concurrent_first_login_race(site_a, google_login, monkeypatch):
             return None  # stale read: the row exists but we did not see it
         return original(self, db, email)
     monkeypatch.setattr(service_mod.Auth, "get_by_email", stale_lookup)
-    r = google_login(site_a.client(), "race@REDACTED.lt")
+    r = google_login(site_a.client(), "race@school.example")
     assert r.status_code == 303
-    acc = site_a.account("race@REDACTED.lt")
-    assert acc.status == "active" and acc.google_sub == "sub-race@REDACTED.lt"
+    acc = site_a.account("race@school.example")
+    assert acc.status == "active" and acc.google_sub == "sub-race@school.example"
 
 
 def test_create_tables_adds_new_token_columns(tmp_path):

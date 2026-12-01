@@ -13,33 +13,34 @@ The binding contract is `SPEC.md`.
 Pin a release tag (tarball of the tag, no PyPI):
 
 ```
-pip install "baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.1.tar.gz"
+pip install "baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.3.0.tar.gz"
 ```
 
-In `requirements.txt`: `baltcore-auth @ https://github.com/wackytalkie/baltcore-auth/archive/refs/tags/v0.1.1.tar.gz`.
+In `requirements.txt`: `baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.3.0.tar.gz`.
 Templates, static files, i18n catalogs and the common-password list are package data (installed with it).
 
-## 2. Configure
+## 2. Configuration options
 
 ```python
 from datetime import timedelta
 from baltcore_auth import Auth, AuthConfig
 
 config = AuthConfig(
-    site_name="Journal de suivi",
-    base_url="https://diary.REDACTED",          # absolute links in mails
+    site_name="Demo diary",
+    base_url="https://demo.example.org",          # absolute links in mails
     secret_key=settings.secret_key,                # HMAC key (ALTCHA)
     send_mail=lambda msg: smtp_send(settings, msg),  # receives a ready EmailMessage
-    mail_from='"Journal de suivi" <noreply@REDACTED>',
+    mail_from='"Demo diary" <noreply@example.org>',
     render=render,                                 # see §3
     lang_of=request_lang,                          # Request -> "fr" | "lt" | "en"
-    allowed_domains=("REDACTED.lt",),                  # () = any domain
+    allowed_domains=("school.example",),           # () = any domain when enforcement is enabled
+    enforce_domains=True,                           # False when the site applies its own domain rules
     privileged_emails=settings.is_admin_email,     # Google-only, exempt from allowed_domains
-    google_always=is_added_admin,                  # v0.2.0: Google always allowed, password kept
+    google_always=is_owner,                         # Google always allowed, password remains available
     google_client_id=settings.google_client_id,    # "" = Google not available at all
     google_client_secret=settings.google_client_secret,
     google_enabled=lambda: read_toggle(),          # evaluated on every request
-    google_hosted_domain="REDACTED.lt",                # require the hd claim (non-privileged)
+    google_hosted_domain="school.example",         # independent hd claim restriction (non-privileged)
     google_creates_accounts=True,
     google_callback_path="/auth/callback",         # must match the URI registered at Google
     signup_enabled=False,
@@ -53,6 +54,15 @@ auth = Auth(config, session_factory)               # session_factory() -> new SQ
 Defaults (see `baltcore_auth/config.py`): invite link 7 days, reset 1 hour, sign-up confirmation 24 hours,
 unconfirmed sign-ups purged after 7 days, lockout 5 failures / 15 min → 15 min, IP limit 20 POSTs / 15 min,
 passwords 10–128 characters, languages `("fr","lt","en")`, default `"fr"`, routes under `prefix="/auth"`.
+
+`enforce_domains=True` preserves the domain behaviour of v0.2.0. With `False`, `domain_allowed()` always returns
+true, invitations accept every valid address without setting `domain_exempt`, and Google can be linked to any
+existing or invited account. `google_enabled` and a configured `google_hosted_domain` still apply. Use this mode
+when the site enforces its own rules, such as per-project membership.
+
+`privileged_emails` means Google-only: password login, invitations and resets are deliberately unavailable. To
+give an owner both password and Google access, leave the owner out of `privileged_emails` and return true from
+`google_always` instead. Both callables are evaluated at use time, so owner transfers take effect without a restart.
 
 ## 3. Templates and i18n
 
@@ -198,6 +208,7 @@ auth.new_link(db, account_id) -> str         # absolute URL shown once: invite (
                                              # raises NotEligible for privileged / blocked / pending
 auth.block(db, account_id); auth.unblock(db, account_id)   # block ends all sessions and kills all links
 st = auth.status(account)        # AccountState(status=AccountStatus.*, methods={"password","google"}, invite_expires_at)
+auth.has_password(db, account)   # persisted state; useful for enforcing an owner-password policy
 auth.list_accounts(db); auth.get_by_email(db, email); auth.current_account(request, db)
 ```
 

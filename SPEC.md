@@ -2,8 +2,8 @@
 
 Reusable login module for Baltcore sites (FastAPI + Starlette sessions + SQLAlchemy 2 + Jinja2).
 Each site installs the package, keeps its OWN user base in its OWN database, and configures it.
-First consumer: REDACTED-diary (diary.REDACTED). Approved mockups: `docs/mockups/` (screens 1–22, 18a/19a/19b).
-Mockup HTML sources: `docs/mockups/src/` — the real templates must reproduce them (structure, blocks, wording, controls).
+Example consumer: Demo diary (`demo.example.org`). Anonymised mockup HTML sources live in `docs/mockups/src/`;
+the real templates reproduce their structure, blocks, wording and controls.
 
 ## 1. Scope (all functional and tested; nothing stubbed)
 - Email + password login (argon2id), always on.
@@ -20,7 +20,7 @@ Mockup HTML sources: `docs/mockups/src/` — the real templates must reproduce t
 ## 2. Package layout
 ```
 baltcore_auth/
-  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.1.1"
+  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.3.0"
   config.py          # AuthConfig dataclass
   models.py          # own SQLAlchemy MetaData, tables prefixed auth_
   passwords.py       # argon2id hash/verify/needs_rehash, policy check, common-password list
@@ -45,16 +45,17 @@ pyproject.toml       # setuptools, package data included; deps: fastapi, starlet
 ## 3. Configuration — `AuthConfig` (frozen dataclass)
 | field | type | meaning |
 |---|---|---|
-| site_name | str | shown in mails / titles ("Journal de suivi") |
+| site_name | str | shown in mails / titles ("Demo diary") |
 | base_url | str | absolute URL for links in mails |
 | secret_key | str | HMAC key (ALTCHA, CSRF); site passes its own secret |
 | allowed_domains | tuple[str,...] | lowercase email domains allowed to have accounts; empty = any |
+| enforce_domains | bool = True | when False, package domain checks are disabled: all valid invitation/sign-up addresses are accepted without exemption and existing/invited accounts may use Google; `google_enabled` and `google_hosted_domain` still apply. Use when the site owns domain rules, e.g. per-project access. |
 | privileged_emails | Callable[[str], bool] | e.g. diary admins: exempt from allowed_domains; Google-only (password login, invites, reset, signup refused for them; they never get a password) |
-| google_always | Callable[[str], bool] | (v0.2.0) e.g. added site administrators: Google sign-in ALWAYS allowed (toggle off, outside allowed_domains / hosted domain, exempt account); password, invitations and reset still allowed. Blocked accounts and unverified e-mails refused. `config.google_always_allowed(email)` = privileged or google_always |
+| google_always | Callable[[str], bool] | e.g. owners needing password + Google: Google sign-in ALWAYS allowed (toggle off, outside allowed_domains / hosted domain, exempt account); password, invitations and reset still allowed. Blocked accounts and unverified e-mails refused. `config.google_always_allowed(email)` = privileged or google_always. Evaluated at use time. |
 | google_enabled | Callable[[], bool] | per request; when False the Google button is hidden and Google login is refused for NON-privileged emails. Privileged emails can always use `/auth/google` (the diary admin bookmarks it). |
 | google_client_id / google_client_secret | str | empty → Google not available at all (button never shown) |
 | google_hosted_domain | str or "" | if set, non-privileged Google logins require `hd` claim == this |
-| google_creates_accounts | bool | unknown email logging in via Google (and passing domain rules) gets an active account (diary: True — any @REDACTED.lt teacher, "one simple link") |
+| google_creates_accounts | bool | unknown email logging in via Google (and passing domain rules) gets an active account (diary: True — any @school.example teacher, "one simple link") |
 | signup_enabled | bool | open registration (diary: False) |
 | invite_ttl | timedelta = 7 days | invitation link and admin-generated links |
 | reset_ttl | timedelta = 1 hour | forgot-password link |
@@ -185,8 +186,9 @@ sign-up POST — NOT successful logins (a school behind one NAT address). Argon2
 
 ## 10. Sessions
 Package owns session keys `auth_uid`, `auth_ver`, `auth_csrf`, `auth_link`. `Auth.current_account(request, db)` returns the
-Account or None (wrong version, blocked, missing, or non-privileged, non-exempt email whose domain is no longer in a
-non-empty allowed_domains → None and keys cleared). Login = `request.session.clear()` then set
+Account or None (wrong version, blocked, missing, or, while `enforce_domains=True`, a non-privileged, non-exempt
+email whose domain is no longer in non-empty `allowed_domains` → None and keys cleared). Login =
+`request.session.clear()` then set
 keys (fixation-safe). Site keeps its own SessionMiddleware.
 
 ## 11. Service API (`Auth` instance methods, used by site admin pages)
@@ -210,7 +212,7 @@ keys (fixation-safe). Site keeps its own SessionMiddleware.
 - `new_link(db, account_id) -> str` absolute URL shown once: invited → invite link (invite_ttl); active → reset
   link with invite_ttl validity (purpose reset). Not for privileged/blocked.
 - `block(db, id)`, `unblock(db, id)` (block also bumps session_version and invalidates all outstanding links)
-- `status(account, now)`, `list_accounts(db)`, `get_by_email(db, email)`
+- `status(account, now)`, `has_password(db, account)`, `list_accounts(db)`, `get_by_email(db, email)`
 - `purge(db)` deletes pending accounts older than unverified_purge_after, stale attempts, used ALTCHA salts;
   called on startup and opportunistically on package POSTs (after the CSRF check, at most once per minute per process).
 Blocking work (argon2, DB, rendering, SMTP) never runs on the event loop: package GET handlers are plain `def`,
@@ -239,7 +241,7 @@ parity, purge, password policy.
 Site base template (config.base_template) MUST provide blocks: `title`, `head_extra` (inside <head>), `body_class`,
 `layout` (whole body, overridden by full-screen auth pages), `content` (in-app pages), `main_class`.
 Site CSS provides design tokens and generic components (card, btn, fld, alert, badge, avatar, login-split…, see
-REDACTED-diary `app/static/style.css`); `static/auth.css` adds only auth-specific rules (from docs/mockups/src/mock.css).
+demo-diary `app/static/style.css`); `static/auth.css` adds only auth-specific rules (from docs/mockups/src/mock.css).
 Site may override any package template by putting a file with the same name earlier in its Jinja loader.
 
 Every package render passes `auth` = {google_available: bool (client configured AND google_enabled()),

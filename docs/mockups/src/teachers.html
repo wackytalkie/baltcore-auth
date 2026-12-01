@@ -5,20 +5,20 @@
 <div class="page-head"><h1>{{ t('teachers.title') }}</h1></div>
 {% if result %}
 <div class="alert ok import-result" role="status">{{ ic.icon('check') }}<div><p><span class="alert-title">3 invitations envoyées.</span></p>
-<ul><li>Déjà dans la liste : jonas.REDACTED@REDACTED.lt</li><li>Ligne 5 ignorée : « anna.k@gmail.com » n'est pas une adresse @REDACTED.lt</li></ul></div></div>
+<ul><li>Déjà dans la liste : sam.lee@school.example</li><li>Ligne 5 ignorée : « jordan@example.org » n'est pas une adresse @school.example</li></ul></div></div>
 {% endif %}
 {% if link %}
-<div class="alert warn" role="status">{{ ic.icon('key') }}<div style="flex:1"><p><span class="alert-title">Nouveau lien pour Jonas REDACTED</span> — valable 7 jours. Il ne sera plus affiché : copiez-le maintenant. L'ancien lien ne fonctionne plus.</p>
-<div class="link-box"><input type="text" readonly value="https://diary.REDACTED/invite/k7Qm2xV9rT4pLw8nZc3bYf6hJd1sAe5u"></div></div></div>
+<div class="alert warn" role="status">{{ ic.icon('key') }}<div style="flex:1"><p><span class="alert-title">Nouveau lien pour Sam Lee</span> — valable 7 jours. Il ne sera plus affiché : copiez-le maintenant. L'ancien lien ne fonctionne plus.</p>
+<div class="link-box"><input type="text" readonly value="https://demo.example.org/invite/k7Qm2xV9rT4pLw8nZc3bYf6hJd1sAe5u"></div></div></div>
 {% endif %}
 <section class="card settings-section">
   <header class="section-head"><h2>Inviter des enseignants</h2><p class="section-sub">Collez la liste fournie par l'école : une ligne par enseignant, « e-mail; nom ». Chacun reçoit un e-mail avec un lien personnel, valable 7 jours, pour créer son mot de passe.</p></header>
   <form class="inline-form" style="align-items:flex-start">
     <div class="fld grow"><label for="lst">Liste</label>
-<textarea id="lst" rows="4" style="min-height:96px">{% if not result %}marie.dupont@REDACTED.lt; Marie Dupont
-jonas.REDACTED@REDACTED.lt; Jonas REDACTED
-egle.REDACTEDe@REDACTED.lt; Eglė REDACTEDė{% endif %}</textarea>
-<p class="hint">Seules les adresses @REDACTED.lt sont acceptées. Le nom est facultatif.</p></div>
+<textarea id="lst" rows="4" style="min-height:96px">{% if not result %}alex.martin@school.example; Alex Martin
+sam.lee@school.example; Sam Lee
+jordan.petit@school.example; Jordan Petit{% endif %}</textarea>
+<p class="hint">Seules les adresses @school.example sont acceptées. Le nom est facultatif.</p></div>
     <div class="fld"><label for="lg">Langue de l'e-mail</label><select id="lg"><option>Français</option></select></div>
     <div class="fld-actions"><button class="btn primary" type="button">{{ ic.icon('mail') }}Inviter</button></div>
   </form>

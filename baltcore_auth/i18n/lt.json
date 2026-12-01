@@ -13,7 +13,7 @@
   "auth.login.intro": "",
   "auth.login.google": "Prisijungti su Google",
   "auth.login.or_email": "arba el. paštu",
-  "auth.login.email_placeholder": "jusu@pavyzdys.lt",
+  "auth.login.email_placeholder": "jusu@example.org",
   "auth.login.forgot_link": "Pamiršote slaptažodį?",
   "auth.login.submit": "Prisijungti",
   "auth.login.no_account": "Dar neturite paskyros?",

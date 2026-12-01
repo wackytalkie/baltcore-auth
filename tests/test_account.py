@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .conftest import (GOOD_PW, OTHER_PW, add_account, esc, fr, password_login, post_form, session_data)
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 def logged_in(site, email=T, **kw):
@@ -30,7 +30,7 @@ def test_account_page(site_a):
     c = logged_in(site_a)
     r = c.get("/auth/account")
     assert r.status_code == 200
-    assert esc("Mon compte") in r.text and "Marie Dupont" in r.text and T in r.text
+    assert esc("Mon compte") in r.text and "Alex Martin" in r.text and T in r.text
     assert esc("E-mail et mot de passe") in r.text
     assert esc("Changer le mot de passe") in r.text and 'name="current"' in r.text
 

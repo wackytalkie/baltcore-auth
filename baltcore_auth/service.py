@@ -206,10 +206,18 @@ class Auth:
         return account
 
     def account_domain_ok(self, account: Account) -> bool:
-        """Privileged or ``google_always``, inside ``allowed_domains``, or exempt (v0.2.0: invited with
-        ``allow_any_domain``)."""
+        """Domain gate for sessions: disabled, privileged/always-Google, allowed, or explicitly exempt."""
         return (self.config.google_always_allowed(account.email) or self.config.domain_allowed(account.email)
                 or bool(account.domain_exempt))
+
+    @staticmethod
+    def has_password(db: Session, account: Account) -> bool:
+        """Return whether the persisted account currently has a password.
+
+        Reading through ``db`` avoids answering from a detached or stale account object. Sites can use this when
+        an owner or other dual-method account must retain password access.
+        """
+        return bool(db.scalar(select(Account.password_hash).where(Account.id == account.id)))
 
     def set_domain_exempt(self, db: Session, account_id: int, exempt: bool) -> None:
         """v0.2.0 admin API: allow (or stop allowing) an account outside ``allowed_domains``. Turning it off for an
@@ -668,7 +676,8 @@ class Auth:
         if account.blocked:
             db.rollback()
             return None, google.BLOCKED
-        if account.domain_exempt and not self.config.google_always_allowed(account.email):
+        if (self.config.enforce_domains and account.domain_exempt
+                and not self.config.google_always_allowed(account.email)):
             db.rollback()  # v0.2.0: exempt (any-domain) accounts sign in with a password only
             return None, google.DOMAIN
         account.google_sub = sub

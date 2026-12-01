@@ -7,7 +7,7 @@ from baltcore_auth import google as google_mod
 
 from .conftest import ADMIN, GOOD_PW, fr, add_account, password_login, session_data
 
-T = "marie.dupont@REDACTED.lt"
+T = "alex.martin@school.example"
 
 
 def denied(r, reason: str, status: int = 403):
@@ -83,7 +83,7 @@ def test_new_teacher_created_and_logged_in(site_a, google_login):
     assert session_data(c).get("auth_csrf") != before  # session cleared on login
     acc = site_a.account(T)
     assert acc.status == "active" and acc.google_sub == "sub-" + T and acc.email_verified_at
-    assert acc.password_hash is None and acc.name == "Marie Dupont"
+    assert acc.password_hash is None and acc.name == "Alex Martin"
     assert site_a.logins == [T]
 
 
@@ -99,10 +99,10 @@ def test_unverified(site_a, google_login):
 
 
 def test_domain_rules(site_a, google_login):
-    assert denied(google_login(site_a.client(), "x@gmail.com"), "domain")
-    # right e-mail domain but hd claim missing/wrong (consumer account using a REDACTED.lt address)
+    assert denied(google_login(site_a.client(), "x@example.org"), "domain")
+    # right e-mail domain but hd claim missing/wrong (consumer account using a school.example address)
     assert denied(google_login(site_a.client(), T, hd=None), "domain")
-    assert denied(google_login(site_a.client(), T, hd="other.lt"), "domain")
+    assert denied(google_login(site_a.client(), T, hd="example.org"), "domain")
 
 
 def test_google_disabled_for_non_privileged(site_a, google_login):
@@ -173,15 +173,15 @@ def test_no_account_when_creation_off(make_site, google_login):
     site = make_site("A", google_creates_accounts=False)
     assert denied(google_login(site.client(), T), "no_account")
     assert site.account(T) is None
-    add_account(site, "known@REDACTED.lt", password=None, status="invited")
-    assert google_login(site.client(), "known@REDACTED.lt").status_code == 303
+    add_account(site, "known@school.example", password=None, status="invited")
+    assert google_login(site.client(), "known@school.example").status_code == 303
 
 
 def test_signup_enabled_site_creates_via_google(make_site, google_login):
     site = make_site("B", google_client_id="cid", google_client_secret="sec")
-    r = google_login(site.client(), "jonas@example.lt", "/auth/google/callback")
+    r = google_login(site.client(), "sam.lee@example.org", "/auth/google/callback")
     assert r.status_code == 303
-    assert site.account("jonas@example.lt").status == "active"
+    assert site.account("sam.lee@example.org").status == "active"
 
 
 def test_google_account_lang_from_request(site_a, google_login):
