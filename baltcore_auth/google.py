@@ -48,18 +48,31 @@ def truthy(value: Any) -> bool:
     return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
 
-def check_claims(claims: dict, config: AuthConfig) -> tuple[str | None, str | None]:
-    """Apply the email / domain / toggle rules. Returns ``(email, None)`` or ``(None, reason)``."""
+def verified_identity(claims: dict) -> tuple[str | None, str | None]:
+    """Return Google's verified e-mail after the identity-only claim checks."""
     email = str(claims.get("email") or "").strip().lower()
     sub = str(claims.get("sub") or "").strip()
     if not email or "@" not in email or not sub:
         return None, OAUTH_ERROR
     if not truthy(claims.get("email_verified")):
         return None, UNVERIFIED
+    return email, None
+
+
+def check_claims(claims: dict, config: AuthConfig, *, allow_domain: bool = False
+                 ) -> tuple[str | None, str | None]:
+    """Apply the e-mail / domain / toggle rules. ``allow_domain`` delegates
+    both package domain gates to a request-scoped host policy; Google signature,
+    verified-e-mail and toggle checks still apply."""
+    email, reason = verified_identity(claims)
+    if reason:
+        return None, reason
     if config.google_always_allowed(email):
         return email, None
     if not config.google_enabled():
         return None, GOOGLE_DISABLED
+    if allow_domain:
+        return email, None
     if not config.domain_allowed(email):
         return None, DOMAIN
     if config.google_hosted_domain:

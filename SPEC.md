@@ -20,7 +20,7 @@ the real templates reproduce their structure, blocks, wording and controls.
 ## 2. Package layout
 ```
 baltcore_auth/
-  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.3.0"
+  __init__.py        # exports AuthConfig, Auth, AccountStatus, errors; __version__ = "0.4.0"
   config.py          # AuthConfig dataclass
   models.py          # own SQLAlchemy MetaData, tables prefixed auth_
   passwords.py       # argon2id hash/verify/needs_rehash, policy check, common-password list
@@ -74,6 +74,8 @@ pyproject.toml       # setuptools, package data included; deps: fastapi, starlet
 | base_template | str = "base.html" | site template the package pages extend (see §14) |
 | login_path | str = "/" | where the login page is served (diary: "/" index renders it when anonymous) |
 | on_login | Callable[[Session, Account], None] or None | hook (diary upserts its own `users` row, last_seen) |
+| on_verified | Callable[[Session, Account], None] or None | v0.4.0 hook called in the same transaction that activates a confirmed sign-up; unset preserves prior behavior |
+| google_signup_allowed | Callable[[Request, str], bool or None] or None | v0.4.0 request-scoped Google admission: None = ordinary policy, False = deny this host flow, True = allow verified account creation and make an outside-domain account exempt |
 | mail_template_dirs | tuple[str,...] = () | site dirs searched BEFORE the package templates by the mail Jinja env (override `auth/mail/*`) |
 | mail_translator | Callable[[str], Callable[..., str]] or None | lang → site `t` (already falling back to package catalogs); used for mails when set, else package catalogs |
 | mail_context | Callable[[], dict] or None | extra variables merged into every mail context (e.g. `student_label`); package variables win on name clash |
@@ -111,7 +113,9 @@ Mockup numbers in brackets.
   (domain allowed AND hd rule AND google_enabled()); match account by google_sub, else by email (link sub on first
   Google login of an existing account, incl. invited/pending → becomes active, email verified; a pending account's
   password is cleared and its verify links die — an unconfirmed sign-up never keeps a password); else create if
-  google_creates_accounts or signup_enabled; else denied. Blocked → denied page. Denials rendered via site
+  google_creates_accounts, signup_enabled, or a true request-scoped `google_signup_allowed`; else denied. The hook
+  runs only after Google supplied a verified identity. A false result denies the host flow; None preserves ordinary
+  policy. Blocked → denied page. Denials rendered via site
   template `auth/denied.html` with reason keys (domain, unverified, blocked, google_disabled, oauth_error, no_account).
   A concurrent first login (IntegrityError on insert/link) is retried once with a fresh lookup.
 - One-time links: `GET /auth/{invite|reset|verify}/{token}` validates the token, stores it in the session (key
@@ -203,6 +207,9 @@ keys (fixation-safe). Site keeps its own SessionMiddleware.
   reset and password login work and the per-request domain re-check passes; Google sign-in is refused (reason
   `domain`). `Auth.set_domain_exempt(db, account_id, exempt)` changes it; `Auth.account_domain_ok(account)`. Exempt accounts
   listed by `google_always` may use Google too.
+- (v0.4.0) `signup(..., domain_exempt=True)` marks a newly created pending account exempt; it never rewrites an
+  existing account's policy. `google_signup_allowed` may create and link an exempt Google account for one verified
+  request. `on_verified` lets the host apply server-side pending work during activation.
 - (v0.1.1) both `import_invites` and `resend_invite` take keyword-only mail overrides `mail_template: str | None`,
   `mail_context: dict | None`, `mail_subject_key: str | None` for the invitation mails of THAT call (e.g. the site
   role chosen in the invite form: reader / student wording). `mail_template` is a template stem

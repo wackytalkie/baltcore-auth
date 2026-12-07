@@ -19,7 +19,7 @@ def _accept(site, msg, password=GOOD_PW):
 
 
 def test_version():
-    assert __version__ == "0.3.0"
+    assert __version__ == "0.4.0"
 
 
 def test_invite_any_domain_creates_exempt_account(site_a):

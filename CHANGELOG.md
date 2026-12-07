@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-07
+- `Auth.signup(..., domain_exempt=True)` can exempt a newly created pending account from the package's global
+  domain allow-list after the address is verified.
+- Added request-scoped `AuthConfig.google_signup_allowed(request, email)`: a host can admit a Google-verified
+  new account for one flow, including outside the global domain list, without enabling open Google sign-up.
+- Added `AuthConfig.on_verified(db, account)`, called in the same transaction that activates an e-mail-verified
+  sign-up. Existing `on_login` behavior is unchanged.
+
 ## 0.3.0 — 2026-12-01
 - Added `AuthConfig.enforce_domains` (default true). Disabling it delegates domain policy to the site: invitations
   accept any valid address without exemptions, package session checks accept every domain, and Google works for

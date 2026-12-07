@@ -4,7 +4,7 @@ from .models import Account, AuthBase
 from .service import (AccountNotFound, AccountState, AccountStatus, Auth, AuthError, ImportResult,
                       NotEligible)
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "Account",

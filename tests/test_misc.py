@@ -156,7 +156,7 @@ def test_static_files(site_a):
 
 
 def test_package_paths_and_version():
-    assert baltcore_auth.__version__ == "0.3.0"
+    assert baltcore_auth.__version__ == "0.4.0"
     assert (Auth.template_dir / "auth" / "login.html").is_file()
     assert (Auth.static_dir / "altcha.js").is_file()
     for lang in ("fr", "lt", "en"):

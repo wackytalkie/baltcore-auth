@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "baltcore-auth"
-version = "0.3.0"
+version = "0.4.0"
 description = "Reusable login module for Baltcore sites (FastAPI + SQLAlchemy 2 + Jinja2)"
 readme = "README.md"
 requires-python = ">=3.12"

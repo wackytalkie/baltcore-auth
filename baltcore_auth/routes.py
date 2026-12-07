@@ -205,7 +205,7 @@ def build_router(auth: "Auth", login_page: bool = True) -> APIRouter:
             return _denied(auth, request, google.OAUTH_ERROR, 400)
         db = auth.session_factory()
         try:
-            account, reason = auth.google_login(db, claims, cfg.lang_for(request))
+            account, reason = auth.google_login(db, claims, cfg.lang_for(request), request=request)
             if account is None:
                 return _denied(auth, request, reason or google.OAUTH_ERROR, 403)
             auth.start_session(request, db, account)

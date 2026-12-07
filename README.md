@@ -13,10 +13,10 @@ The binding contract is `SPEC.md`.
 Pin a release tag (tarball of the tag, no PyPI):
 
 ```
-pip install "baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.3.0.tar.gz"
+pip install "baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.4.0.tar.gz"
 ```
 
-In `requirements.txt`: `baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.3.0.tar.gz`.
+In `requirements.txt`: `baltcore-auth @ https://github.com/example-org/baltcore-auth/archive/refs/tags/v0.4.0.tar.gz`.
 Templates, static files, i18n catalogs and the common-password list are package data (installed with it).
 
 ## 2. Configuration options
@@ -47,6 +47,12 @@ config = AuthConfig(
     login_path="/",                                # where the login page is shown
     after_login_url="/", after_logout_url="/",
     on_login=lambda db, account: upsert_site_user(db, account),  # optional hook (DB session, Account)
+    on_verified=lambda db, account: apply_verified_signup(db, account),
+    # Optional request-scoped Google admission. A true result allows this
+    # verified Google address to create an account even when ordinary Google
+    # account creation is disabled; outside allowed_domains it is domain-exempt.
+    # Return None outside the host flow, False to refuse it, True to admit it.
+    google_signup_allowed=lambda request, email: pending_join_matches(request, email),
 )
 auth = Auth(config, session_factory)               # session_factory() -> new SQLAlchemy Session
 ```
@@ -63,6 +69,12 @@ when the site enforces its own rules, such as per-project membership.
 `privileged_emails` means Google-only: password login, invitations and resets are deliberately unavailable. To
 give an owner both password and Google access, leave the owner out of `privileged_emails` and return true from
 `google_always` instead. Both callables are evaluated at use time, so owner transfers take effect without a restart.
+
+`google_signup_allowed(request, email)` is a request-scoped tri-state hook. Return `None` outside the host flow,
+`False` to refuse that flow, or `True` to let the Google-verified address create an account even when ordinary
+Google account creation is disabled. A newly admitted address outside `allowed_domains` is stored as
+`domain_exempt`; accounts linked through this hook can keep using Google. `on_verified(db, account)` runs inside
+the transaction that activates an e-mail-confirmed sign-up. With both hooks unset, v0.3 behavior is unchanged.
 
 ## 3. Templates and i18n
 
@@ -195,6 +207,11 @@ res.rejected                     # [(line_no, raw_line, reason)] reason: invalid
 # allowed_domains are created with domain_exempt=True: password only, Google refused.
 auth.import_invites(db, pasted_text, lang="fr", allow_any_domain=True)
 auth.set_domain_exempt(db, account_id, True)   # change it later
+
+# v0.4.0: a host-validated sign-up can create a pending exempt account.  The
+# flag affects only a newly created account; existing-account anti-enumeration
+# behavior is unchanged.
+auth.signup(db, name, email, password, lang, domain_exempt=True)
 
 auth.resend_invite(db, account_id) -> bool   # new invite link (old one stops working) + mail
 

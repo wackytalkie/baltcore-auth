@@ -74,6 +74,11 @@ class AuthConfig:
     # Appended in v0.3.0 to preserve positional compatibility with every v0.2.0 field. Sites with their own
     # account/domain policy can disable the package gate; ``google_hosted_domain`` remains independent.
     enforce_domains: bool = True
+    # v0.4.0: request-scoped host opt-in for Google account creation.  The
+    # callback is evaluated only after Google supplied a verified e-mail.
+    google_signup_allowed: Callable[["Request", str], bool | None] | None = None
+    # Called inside the transaction that activates a confirmed sign-up.
+    on_verified: Callable[["Session", "Account"], Any] | None = None
 
     def __post_init__(self) -> None:
         if not self.secret_key:
@@ -109,6 +114,17 @@ class AuthConfig:
     def domain_allowed(self, email: str) -> bool:
         if not self.enforce_domains:
             return True
+        if not self.allowed_domains:
+            return True
+        return email.rsplit("@", 1)[-1].lower() in self.allowed_domains
+
+    def email_in_allowed_domains(self, email: str) -> bool:
+        """Whether *email* is in the configured global allow-list.
+
+        Unlike :meth:`domain_allowed`, this deliberately ignores
+        ``enforce_domains``.  Hosts with request-scoped policy use it to mark a
+        newly admitted account exempt from later global-domain session checks.
+        """
         if not self.allowed_domains:
             return True
         return email.rsplit("@", 1)[-1].lower() in self.allowed_domains

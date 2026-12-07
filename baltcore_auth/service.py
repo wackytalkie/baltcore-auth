@@ -527,7 +527,8 @@ class Auth:
         elif account.status == STATUS_INVITED:
             self._invite(db, account, ttl, invalidate_previous=False, defer=defer)
 
-    def signup(self, db: Session, name: str, email: str, password: str, lang: str, defer=None) -> None:
+    def signup(self, db: Session, name: str, email: str, password: str, lang: str, defer=None,
+               *, domain_exempt: bool = False) -> None:
         """Open sign-up (validated input). Same outcome for the caller whatever the email's state.
         The password (and name) are bound to the verify token and applied only when that link is used."""
         password_hash = passwords.hash_password(password)  # always: no timing difference between branches
@@ -537,7 +538,7 @@ class Auth:
                 return
             # no unconfirmed name / password / language on the account: they live on the verify token
             account = Account(email=email, name="", lang=self.config.default_lang, status=STATUS_PENDING,
-                              created_at=self.now())
+                              created_at=self.now(), domain_exempt=bool(domain_exempt))
             db.add(account)
             db.flush()
         elif account.blocked or self.config.is_privileged(account.email):
@@ -624,6 +625,8 @@ class Auth:
         if tok.lang in self.config.languages:
             account.lang = tok.lang
         tokens.consume(db, tok, now)
+        if self.config.on_verified is not None:
+            self.config.on_verified(db, account)
         db.commit()
 
     def change_password(self, db: Session, account: Account, password: str) -> None:
@@ -639,23 +642,41 @@ class Auth:
         return passwords.check_new_password(password, confirm, email, self.config.min_password,
                                             self.config.max_password)
 
-    def google_login(self, db: Session, claims: dict, lang: str) -> tuple[Account | None, str | None]:
+    def google_login(self, db: Session, claims: dict, lang: str, request=None) -> tuple[Account | None, str | None]:
         """Apply SPEC §6 Google rules. Returns ``(account, None)`` or ``(None, reason)``."""
         from . import google
 
-        email, reason = google.check_claims(claims, self.config)
+        request_allowed = False
+        email, identity_reason = google.verified_identity(claims)
+        if identity_reason:
+            return None, identity_reason
+        sub = str(claims.get("sub") or "").strip()
+        linked = db.scalar(select(Account).where(Account.google_sub == sub))
+        if linked is None:
+            linked = self.get_by_email(db, email)
+        linked_exempt = bool(self.config.google_signup_allowed is not None and linked
+                             and linked.domain_exempt and linked.google_sub == sub)
+        if self.config.google_signup_allowed is not None and request is not None:
+            host_decision = self.config.google_signup_allowed(request, email)
+            if host_decision is False:
+                return None, google.DOMAIN
+            request_allowed = host_decision is True
+        email, reason = google.check_claims(
+            claims, self.config, allow_domain=request_allowed or linked_exempt)
         if reason:
             return None, reason
         for attempt in range(2):
             try:
-                return self._google_link(db, claims, email, lang)
+                return self._google_link(db, claims, email, lang,
+                                         request_allowed=request_allowed or linked_exempt)
             except IntegrityError:  # concurrent first login created the same account / linked the sub
                 db.rollback()
                 if attempt:
                     raise
         raise AssertionError("unreachable")  # pragma: no cover
 
-    def _google_link(self, db: Session, claims: dict, email: str, lang: str) -> tuple[Account | None, str | None]:
+    def _google_link(self, db: Session, claims: dict, email: str, lang: str, *,
+                     request_allowed: bool = False) -> tuple[Account | None, str | None]:
         from . import google
 
         sub = str(claims["sub"]).strip()
@@ -667,16 +688,18 @@ class Auth:
             if account is not None and account.google_sub and account.google_sub != sub:
                 return None, google.OAUTH_ERROR
         if account is None:
-            if not (self.config.google_creates_accounts or self.config.signup_enabled):
+            if not (self.config.google_creates_accounts or self.config.signup_enabled or request_allowed):
                 return None, google.NO_ACCOUNT
             account = Account(email=email, name=name, lang=self._lang(lang), status=STATUS_ACTIVE,
-                              google_sub=sub, created_at=now, email_verified_at=now)
+                              google_sub=sub, created_at=now, email_verified_at=now,
+                              domain_exempt=(request_allowed and
+                                             not self.config.email_in_allowed_domains(email)))
             db.add(account)
             db.flush()
         if account.blocked:
             db.rollback()
             return None, google.BLOCKED
-        if (self.config.enforce_domains and account.domain_exempt
+        if (self.config.enforce_domains and account.domain_exempt and not account.google_sub
                 and not self.config.google_always_allowed(account.email)):
             db.rollback()  # v0.2.0: exempt (any-domain) accounts sign in with a password only
             return None, google.DOMAIN
